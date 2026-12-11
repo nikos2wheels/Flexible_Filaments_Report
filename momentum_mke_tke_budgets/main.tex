@@ -1,0 +1,589 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+
+\title{Mean-momentum, mean-kinetic-energy, turbulent-kinetic-energy and Reynolds-stress budgets\\[4pt]
+\large Smooth wall, $\lambda=0.15$ and $\lambda=0.60$ (gridA1, $Re_b=20\,000$)}
+\author{Post-processing notes prepared with Claude Code}
+\date{10 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+This note documents the plane- and time-averaged budgets of the three gridA1 simulations that are available on Raider:
+the smooth wall and the canopies with frontal solidity $\lambda=0.15$ and $\lambda=0.60$.
+We give the definitions, the discretisation, the checks and the results for the mean streamwise momentum,
+the mean kinetic energy (MKE), the turbulent kinetic energy (TKE) and the four non-zero Reynolds stresses.
+All three budgets close. The stress balance closes to within 1.5\% of the driving stress, and the MKE balance to within 0.5\% of the energy input.
+The TKE residual is at most 1.7\% of the peak production above the wall cell. It reached this level only after the dissipation was evaluated with the solver's own staggered stencil.
+An earlier version with the textbook centred stencil left residuals of up to 25\% inside the $\lambda=0.60$ canopy.
+The momentum and MKE results reproduce Tables~4 and~5 of the paper draft to the quoted digits. The TKE terms reproduce the group's independent Fortran budget code to $2\times10^{-7}$.
+Physically, the denser canopy turns a growing share of the energy input into turbulence:
+the IB-force work $\avg{u_i'f_i'}$ supplies 6\% ($\lambda=0.15$) and 14\% ($\lambda=0.60$) of the input as TKE.
+This is 85\% and 73\% of the work done by the canopy drag on the mean flow.
+The Reynolds-stress budgets (§\ref{sec:rs}) close to 2.4\% or better and show that this source enters only the streamwise fluctuations;
+pressure--strain then passes it on, preferentially to the spanwise component, which receives 72\% of the redistributed energy inside the $\lambda=0.60$ canopy layer.
+The TKE dissipation rises from 55\% to 66\% to 88\% of the input, and up to 42\% of it occurs inside the canopy layer.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Cases, notation and data}
+%======================================================================
+The three simulations are half-channels of height $H=1$, driven at constant bulk velocity $U_b=1$, with $\nu=5\times10^{-5}$ ($Re_b=20\,000$).
+The domain is $3\times1\times1$ (streamwise $\times$ wall-normal $\times$ spanwise), with a free-slip top boundary.
+The filaments are unresolved and represented by an immersed-boundary (IB) force $f_i$ that acts on the fluid.
+Mean tip heights are $h=0.0065$ ($\lambda=0.15$) and $h=0.0188$ ($\lambda=0.60$).
+
+We use the paper's notation throughout. In this notation $x$ is streamwise, $y$ wall-normal and $z$ spanwise, with velocities $(u,v,w)$.
+The code and its files use a different labelling (code $x$ is wall-normal, code $w$ is streamwise), and all results here have been translated to the paper's.
+$\avg{\cdot}$ denotes an average over the streamwise and spanwise directions and over snapshots, $U(y)=\avg{u}$, and primes denote fluctuations about it.
+The driving pressure gradient is $\Pi=-\avg{dp/dx}$. The friction velocity based on the total stress is $u_\tau=\sqrt{\Pi H}$, and the one based on the wall shear alone is $u_{\tau,\nu}$.
+The canopy drag density is $f_c=-\avg{f_x}$.
+
+All statistics use the \code{run/} folders: 200 (smooth), 125 ($\lambda=0.15$) and 93 ($\lambda=0.60$) instantaneous snapshots,
+taken 3 time units apart and treated as independent samples. Every snapshot uses all $1920\times640$ points of each plane.
+The flows are statistically stationary, so the time-derivative terms are dropped.
+Statistical uncertainty is estimated from the difference between the even and odd snapshots (the ``half-sample spread'' below).
+
+%======================================================================
+\section{Budget equations}
+%======================================================================
+\paragraph{Mean streamwise momentum.}
+Integrating the averaged streamwise momentum equation from $y$ to the top boundary gives the stress balance
+\begin{equation}
+\underbrace{\nu\,\frac{dU}{dy}}_{\tau_\nu}\;+\;\underbrace{-\avg{u'v'}}_{\tau_t}\;+\;\underbrace{\int_y^H f_c\,dy'}_{\tau_c}\;=\;\Pi\,(H-y).
+\label{eq:stress}
+\end{equation}
+At the wall, $\tau_\nu$ is the skin friction and $\tau_c|_w$ is the total canopy drag. Their sum is $\Pi H=u_\tau^2$.
+The differential form, per unit volume, is $0=\Pi+d\tau_\nu/dy+d\tau_t/dy-f_c$.
+
+\paragraph{Mean kinetic energy (paper eq.~3.3).}
+Multiplying the momentum balance by $U$ and integrating over the half-channel gives
+\begin{equation}
+\Pi U_b H \;=\; P_\nu + P_t + P_c,\qquad
+P_\nu=\!\int_0^H\!\nu\Big(\frac{dU}{dy}\Big)^2dy,\quad
+P_t=\!\int_0^H\!-\avg{u'v'}\frac{dU}{dy}\,dy,\quad
+P_c=\!\int_0^H\! f_c\,U\,dy .
+\label{eq:mke}
+\end{equation}
+The input $P_{in}=\Pi U_b H$ is split three ways:
+\begin{itemize}
+\item $P_\nu$ is the direct viscous dissipation of the mean flow;
+\item $P_t$ is the energy passed to the turbulence (shear production);
+\item $P_c$ is the work done by the canopy drag on the mean flow.
+\end{itemize}
+
+\paragraph{Turbulent kinetic energy.}
+With $k=\tfrac12\avg{u_i'u_i'}$,
+\begin{equation}
+0 = \underbrace{-\avg{u'v'}\frac{dU}{dy}}_{P}
+\;-\;\underbrace{\nu\avg{\frac{\partial u_i'}{\partial x_j}\frac{\partial u_i'}{\partial x_j}}}_{\varepsilon}
+\;\underbrace{-\frac{d}{dy}\avg{v'\tfrac12u_i'u_i'}}_{T_t}
+\;\underbrace{-\frac{d}{dy}\avg{p'v'}}_{T_p}
+\;+\;\underbrace{\nu\frac{d^2k}{dy^2}}_{D_\nu}
+\;+\;\underbrace{\avg{u_i'f_i'}}_{\Pi_f}.
+\label{eq:tke}
+\end{equation}
+Here $\varepsilon$ is the pseudo-dissipation \citep{pope2000}, and $\Pi_f$ is the work done by the fluctuating IB force on the fluctuating velocity.
+In canopy flows $\Pi_f$ plays the role of the \emph{wake production} \citep{raupach1982,finnigan2000}.
+The filaments are unresolved, so the plane average covers every grid point, and no dispersive stresses or solid-volume corrections appear.
+The two transport terms and $D_\nu$ redistribute energy in $y$ and integrate to zero over the half-channel.
+Integrating \eqref{eq:tke} and using \eqref{eq:mke} therefore gives the global energy route
+\begin{equation}
+P_{in} \;=\; P_\nu \;+\; \int_0^H\varepsilon\,dy \;+\; \Big(P_c-\int_0^H\Pi_f\,dy\Big).
+\label{eq:route}
+\end{equation}
+The last bracket is the net work done by the fluid on the filaments, i.e.\ the energy that leaves the fluid through the IB coupling and does not return as turbulence.
+
+%======================================================================
+\section{Discretisation}
+\label{sec:disc}
+%======================================================================
+The solver is a finite-difference code on a staggered grid: each velocity component is stored on the cell face normal to it, and the pressure at the cell centre.
+The wall-normal grid is stretched (cell height $0.00158$ at the wall), and the other two directions are uniform with spacing $\Delta=1/640$.
+Every 3-D statistic is accumulated on compute nodes in one parallel pass over all snapshots (\code{scripts/stats_pass.py}, 4 nodes, 7 minutes).
+The pass stores sums over the two homogeneous directions for each wall-normal level.
+The budgets are then formed from these profiles (\code{scripts/budgets.py}).
+Most terms only involve products of velocities, or 1-D derivatives of averaged profiles. The rules for these are:
+\begin{itemize}
+\item $\tau_t=-\avg{u'v'}$ is formed at the wall-normal faces, where the wall-normal velocity lives. The streamwise velocity is interpolated there.
+\item $P$, $T_t$, $T_p$ and $\Pi_f$ are formed at the cell centres. $\Pi_f$ uses each component's force and velocity at their common location.
+\item $dU/dy$ uses central differences. $T_t$ and $T_p$ use second-order derivatives on the non-uniform grid.
+\end{itemize}
+
+\paragraph{The dissipation needs the solver's stencil.}
+$\varepsilon$ is the one term that needs the full 3-D velocity gradient.
+It is also very sensitive to the stencil, because it squares the gradients and is therefore dominated by the smallest resolved scales.
+The solver's viscous term is $\nu$ times a \emph{compact} Laplacian. Every first derivative in it is a one-cell difference between two neighbouring values, taken halfway between them.
+At the wall it uses the no-slip ghost values. The $y$-metrics come from the grid generator: $1/\Delta y$ between faces for derivatives at centres, and the inverse centre spacing for derivatives at faces.
+Multiplying this operator by $u_i'$ and averaging gives an exact discrete identity (summation by parts, the property behind energy-conserving staggered schemes; \citealp{morinishi1998}):
+\begin{equation}
+\avg{u_i'\,\nu\nabla_h^2u_i'} \;=\; D_\nu^h \;-\; \varepsilon^h,\qquad
+\varepsilon^h=\nu\sum_j\avg{(\delta_j u_i')^2},
+\label{eq:sbp}
+\end{equation}
+In \eqref{eq:sbp}, $\delta_j$ is the one-cell difference at the half-points, and in $y$ it carries the solver's metric weights. $D_\nu^h$ is the same stencil applied to the variance profile.
+We use $\varepsilon^h$ and $D_\nu^h$ from \eqref{eq:sbp}. Each $\avg{(\delta_j u_i')^2}$ is accumulated at the velocity component's own location.
+The components are then combined into $k$ at cell centre $i$ as $\tfrac12[\tfrac12(X_v(i)+X_v(i-1))+X_u(i)+X_w(i)]$, because the wall-normal velocity lives on the faces.
+This is exactly what the group's Fortran budget code does (\code{main.f}). There, $\varepsilon$ is obtained as $D_\nu$ minus the averaged product of the fluctuating velocity with the solver's viscous term.
+By \eqref{eq:sbp}, the ``total viscous term minus diffusion'' and the ``sum of squared gradients'' forms give the same number. This was confirmed to $10^{-16}$ on random fields.
+
+\paragraph{Why the textbook stencil fails in the canopy.}
+The earlier version of our budget took the velocity-gradient tensor at the cell centres.
+The normal derivatives were compact, but the six cross-derivatives were formed in two steps:
+\begin{itemize}
+\item the velocities were first interpolated to the centres;
+\item then they were differenced over \emph{two} cells.
+\end{itemize}
+For a Fourier mode of wavenumber $k$, the squared two-cell difference is the squared compact one times $\cos^2(k\Delta/2)$:
+85\% is kept at a wavelength of $8\Delta$, 50\% at $4\Delta$, and nothing at $2\Delta$.
+Interpolation to the centres multiplies by the same factor in the direction of the averaging.
+The IB force acts over one to two cells around each marker and puts fluctuation energy at exactly these scales.
+\begin{table}[H]\centering\small
+\caption{The dissipation stencil test (\code{scripts/dissipation_test.py}, all snapshots).
+Differences are given as percentages of the solver-consistent $\varepsilon$, over the canopy region ($0.002<y<0.02$).
+Form: the ``total viscous term minus diffusion'' form against the ``squared gradients'' form on the same stencil.
+Interpolation: native staggered locations against interpolation to the centres first.
+Two-cell stencil: compact against two-cell differences at the centres.}
+\label{tab:stencil}
+\begin{tabular}{lccc}
+\toprule
+& smooth & $\lambda=0.15$ & $\lambda=0.60$\\
+\midrule
+form & 0 (exact) & 0 (exact) & 0 (exact)\\
+interpolation to centres & 0.1--0.3\% & 0.6--0.7\% & 2.1--3.5\%\\
+two-cell cross-derivatives & 2.4--4.8\% & 3.4--14\% & 9--15\%\\
+largest contributions & $\partial u'/\partial y$ & $\partial u'/\partial y$, $\partial u'/\partial z$ & $\partial u'/\partial y$, $\partial u'/\partial z$, $\partial w'/\partial y$\\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:stencil} and figure~\ref{fig:stencil} isolate the two effects on the same snapshots.
+The form of the computation is irrelevant. The two-cell cross-derivatives cause most of the error, and interpolation causes a few per cent at $\lambda=0.60$.
+With the textbook stencil, the TKE residual inside the canopy reached 18\% ($\lambda=0.15$) and 25\% ($\lambda=0.60$) of the peak production. With the solver stencil it is below 2\% (table~\ref{tab:resid}).
+\textbf{Rule for future work:} any gradient-squared statistic (dissipation, enstrophy, the dissipation terms of the Reynolds-stress budgets) must use the solver's compact differences and metrics (\code{docs/NUMERICS.md}).
+The centred stencil is adequate for smooth quantities such as $dU/dy$ or for vortex identification.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{budgets/dissipation_stencil_test.png}
+\caption{Dissipation stencil test. Top: TKE dissipation from five estimates on the same snapshots.
+A is the solver-consistent form (the Fortran method). B is identical to A by \eqref{eq:sbp}. C and D are the same two forms after interpolation to the centres.
+E is the old centred, two-cell stencil. Bottom: TKE residual when each estimate replaces the dissipation, all other terms unchanged.
+The first point is the wall cell. There, $D_\nu$ and $\varepsilon$ individually depend on the ghost-point convention (§\ref{sec:wall}); the residual from the second cell up does not.}
+\label{fig:stencil}
+\end{figure}
+
+\paragraph{Independent check against the Fortran budget code.}
+For $\lambda=0.60$ the group's Fortran code reads the solver's native output (93 snapshots).
+Our $D_\nu-\varepsilon$ reproduces its viscous column to $1.8\times10^{-7}$ (relative, from the second cell up), and our production matches its production column to 0.3\%.
+Its own closure check, which sums the four products of $u_i'$ with the discrete momentum terms, stays below 0.8\% of the peak production.
+That is the level of statistical convergence, and our term-by-term residual is at the same level.
+
+%======================================================================
+\section{Mean momentum and mean kinetic energy}
+%======================================================================
+\begin{table}[H]\centering\small
+\caption{Momentum and MKE results. Values in brackets are from Tables~2,~4 and~5 of the paper draft.
+$\pm$ is the half-sample spread where it is not negligible. MKE terms are fractions of the case's own input $P_{in}$.}
+\label{tab:mke}
+\begin{tabular}{lccc}
+\toprule
+& smooth & $\lambda=0.15$ & $\lambda=0.60$\\
+\midrule
+$u_\tau$ (total) & 0.0494 [0.0494] & 0.0532 [0.0532] & 0.0781 [0.0781]\\
+$u_{\tau,\nu}$ (skin friction) & 0.0494 [0.0494] & 0.0406 [0.0406] & 0.0274 [0.0274]\\
+canopy share $\tau_c|_w/\tau_w$ & 0 & $0.417\pm0.001$ [0.42] & $0.877\pm0.005$ [0.88]\\
+drag extent $\delta_c$ ($\delta_c/h$) & -- & 0.0186 [0.019] (2.9) & 0.0418 [0.042] (2.2)\\
+virtual origin $\ell_d$ & -- & 0.00477 [0.0048] & 0.01374 [0.0137]\\
+drag-weighted velocity $U_d=P_c/\tau_c|_w$ & -- & 0.171 [0.17] & 0.223 [0.22]\\
+\midrule
+$P_\nu/P_{in}$ & 0.448 [0.45] & 0.330 [0.33] & 0.066 [0.07]\\
+$P_t/P_{in}$ & 0.553 [0.55] & 0.603 [0.60] & 0.735 [0.74]\\
+$P_c/P_{in}$ & 0 [0] & 0.071 [0.07] & 0.196 [0.20]\\
+$(P_\nu+P_t+P_c)/P_{in}$ (closure) & 1.001 & 1.005 & 0.997\\
+$P_{in}/P_{in,\mathrm{smooth}}$ & 1.00 & 1.16 [1.16] & 2.50 [2.50]\\
+\midrule
+stress balance: $\max|\text{residual}|/\Pi H$ ($y<0.2$) & 0.007 & 0.015 & 0.005\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Stress balance (figure~\ref{fig:stress}).}
+The sum of the three stresses follows $\Pi(H-y)$ in all three cases (table~\ref{tab:mke}).
+Over the smooth wall the viscous stress carries the load below $y^+\approx10$ (total-$u_\tau$ units), and the turbulent stress carries it above.
+At $\lambda=0.15$ the canopy drag already carries 42\% of the wall stress. The viscous stress has a local maximum at $y^+\approx5$, near the inflection point of $U$.
+At $\lambda=0.60$ the canopy carries 88\%. The skin friction is only 12\% of $\Pi H$, and the turbulent stress takes over from the canopy stress at $y^+\approx 20$, about $0.7h$.
+Figure~\ref{fig:momvol} shows the same balance per unit volume.
+In the canopy the turbulent-stress gradient $d\tau_t/dy$ is balanced mainly by the drag $f_c$, and in the outer layer by $\Pi$.
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{budgets/stress_balance.png}
+\caption{Stress balance \eqref{eq:stress} against $y^+=yu_\tau/\nu$ (total $u_\tau$). Stresses are normalised by $\tau_w=\Pi H$.}
+\label{fig:stress}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{budgets/momentum_budget_volume.png}
+\caption{Mean streamwise momentum per unit volume, normalised by $\Pi$. The smooth-wall panel is limited to $y<0.009$ because nothing else happens there.}
+\label{fig:momvol}
+\end{figure}
+
+\paragraph{Mean kinetic energy (figure~\ref{fig:mke}).}
+For the same bulk velocity, the input grows by 16\% ($\lambda=0.15$) and by a factor of 2.5 ($\lambda=0.60$), because the canopy adds drag.
+The new input goes mostly to the turbulence and to the canopy drag.
+The direct viscous dissipation of the mean flow falls from 45\% to 33\% to 7\% of the input, because the canopy reduces the mean shear at the wall.
+\begin{figure}[H]\centering
+\includegraphics[width=0.75\textwidth]{budgets/mke_shares.png}
+\caption{MKE input split into $P_\nu$, $P_t$ and $P_c$ \eqref{eq:mke}. Bar lengths are normalised by the smooth-wall input; labels give the fraction of each case's own input.}
+\label{fig:mke}
+\end{figure}
+
+%======================================================================
+\section{Turbulent kinetic energy}
+\label{sec:tke}
+%======================================================================
+\subsection{Integral balance and energy route}
+\begin{table}[H]\centering\small
+\caption{TKE integrals over the half-channel and over the canopy layer $0<y<\delta_c$, as fractions of each case's $P_{in}$.
+$\pm$ is the half-sample spread. Over the full channel, the transport terms and $D_\nu$ are below $5\times10^{-4}$ in magnitude.}
+\label{tab:tkeint}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+& \multicolumn{3}{c}{whole half-channel} & \multicolumn{2}{c}{canopy layer $y<\delta_c$}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+& smooth & $\lambda=0.15$ & $\lambda=0.60$ & $\lambda=0.15$ & $\lambda=0.60$\\
+\midrule
+production $\int P$ ($=P_t$) & 0.555 & 0.604 & 0.735 & 0.161 & 0.232\\
+IB work $\int\Pi_f$ & 0 & 0.060 & 0.144 & 0.058 & 0.139\\
+dissipation $\int\varepsilon$ & $0.553\pm0.001$ & $0.662\pm0.002$ & $0.878\pm0.007$ & 0.209 & 0.366\\
+turbulent transport $\int T_t$ & 0.000 & 0.000 & 0.000 & $-0.017$ & $-0.018$\\
+pressure transport $\int T_p$ & 0.000 & 0.000 & 0.000 & 0.008 & 0.013\\
+residual & 0.001 & $0.002\pm0.002$ & $0.000\pm0.004$ & 0.001 & $-0.001$\\
+\midrule
+route \eqref{eq:route}: $P_\nu+\int\varepsilon+P_c-\int\Pi_f$ & 1.001 & 1.003 & 0.996 & & \\
+\quad absorbed by filaments $P_c-\int\Pi_f$ & 0 & 0.011 & 0.052 & & \\
+\quad drag work returned, $\int\Pi_f/P_c$ & -- & 0.85 & 0.73 & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:tkeint} shows four results.
+\begin{enumerate}
+\item \textbf{The IB work is a large source of TKE.} It adds 10\% ($\lambda=0.15$) and 20\% ($\lambda=0.60$) to the shear production.
+Almost all of it is released inside the canopy layer, where it supplies 26\% and 37\% of the local TKE source.
+\item \textbf{Most of the canopy drag work comes back as turbulence.} Of the work done by the drag on the mean flow, 85\% ($\lambda=0.15$) and 73\% ($\lambda=0.60$) reappears as $\Pi_f$.
+The rest, 1.1\% and 5.2\% of the input, is absorbed through the IB coupling.
+This is the energy that goes into the filament motion and the coupling's own losses; the budget cannot separate the two (§\ref{sec:caveats}).
+\item \textbf{The dissipation absorbs most of the input.} It grows from 55\% to 66\% to 88\% of the input,
+and 32\% ($\lambda=0.15$) and 42\% ($\lambda=0.60$) of it occurs within the canopy layer, which is only 2--4\% of the channel height.
+\item \textbf{The canopy layer exports a little energy.} Turbulent transport carries 1.7--1.8\% of the input out of the canopy layer.
+Pressure transport brings half ($\lambda=0.15$) to two-thirds ($\lambda=0.60$) of that back in.
+\end{enumerate}
+Equation~\eqref{eq:route} closes to within 0.4\% in all three cases. This is an independent check that the IB work and the drag work are consistent.
+
+\subsection{Profiles}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{budgets/tke_budget.png}
+\caption{TKE budget \eqref{eq:tke} in total-$u_\tau$ inner units ($\times\nu/u_\tau^4$) against $y^+$.}
+\label{fig:tke}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\textwidth]{budgets/tke_budget_canopy.png}
+\caption{TKE budget in outer units ($U_b^3/H$) for $y<0.06$, filament cases.}
+\label{fig:tkecan}
+\end{figure}
+\begin{itemize}
+\item \textbf{Smooth wall.} The budget is the classical one \citep{mansour1988}.
+Production peaks at $0.245\,u_\tau^4/\nu$ at $y^+=11.7$, and the dissipation is largest at the wall, where it is balanced by viscous diffusion.
+Turbulent transport carries energy from the buffer layer towards the wall.
+\item \textbf{$\lambda=0.15$.} The production profile is almost unchanged: peak $0.232\,u_\tau^4/\nu$ at $y^+=12.6$, i.e.\ $1.8h$.
+The IB work peaks at $y=0.0040$ ($0.6h$, $y^+=4.2$) with a value of 0.0202, close to half the peak production.
+So below the production peak a second source of TKE appears. It is absorbed locally, mainly by the dissipation, which is largest near $y\approx0.002$.
+\item \textbf{$\lambda=0.60$.} The budget is reorganised. In total-$u_\tau$ units, production is reduced almost fourfold (peak $0.068$ at $y^+=26$, $0.88h$).
+The IB work is almost as large as the production and peaks at nearly the same height ($0.80h$).
+The dissipation peaks inside the canopy at $y=0.0103$ ($0.55h$), with $0.077$, about 1.5 times the peak production.
+Turbulent transport takes energy from above $y\approx0.7h$, most strongly around $y\approx1.1h$, and carries it down into the canopy below $y\approx0.65h$, where both sources are weak.
+Pressure transport is a source very near the wall.
+\end{itemize}
+
+\subsection{Dissipation near the wall}
+\label{sec:wall}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{budgets/dissipation_components.png}
+\caption{TKE dissipation split by velocity-gradient component. Each curve is the TKE share, $\tfrac12\nu\avg{(\cdot)^2}$, combined as in §\ref{sec:disc}. The open circle marks the wall cell.}
+\label{fig:epscomp}
+\end{figure}
+Over the smooth wall the dissipation decreases monotonically from the wall, carried by $\partial u'/\partial y$ (figure~\ref{fig:epscomp}).
+At $\lambda=0.60$ it has a local minimum in the second cell ($y=0.0024$) before rising to its canopy maximum.
+The minimum comes from the two wall-normal shears $\partial u'/\partial y$ and $\partial w'/\partial y$.
+It is already present in the raw face-level mean squared gradients, before any combination (table~\ref{tab:dip}).
+It is also identical in the two half-samples, so it is neither a stencil artefact nor noise.
+\begin{table}[H]\centering\small
+\caption{$\tfrac12\nu\avg{(\partial\cdot/\partial y)^2}$ at the first wall-normal faces, $\lambda=0.60$ (the wall face uses the no-slip ghost value, as the solver does).
+In brackets: the even- and odd-snapshot half-samples.}
+\label{tab:dip}
+\begin{tabular}{lcccc}
+\toprule
+face $y$ & 0 (wall) & 0.0016 & 0.0032 & 0.0047\\
+\midrule
+$\partial u'/\partial y$ & 0.0174 (0.0173, 0.0175) & 0.0106 (0.0105, 0.0106) & 0.0124 & 0.0152\\
+$\partial w'/\partial y$ & 0.0178 (0.0176, 0.0180) & 0.0059 (0.0059, 0.0060) & 0.0042 & 0.0043\\
+\bottomrule
+\end{tabular}
+\end{table}
+The picture is of two separate sources of dissipation.
+\begin{itemize}
+\item \textbf{The wall layer.} The fluctuating wall shear, which is large at the wall and decays away from it.
+At $\lambda=0.60$ its spanwise part is four times the smooth-wall value, which suggests the filament bases deflect the near-wall flow sideways.
+\item \textbf{The canopy.} The shear generated by the filaments, which grows with height together with $\Pi_f$.
+\end{itemize}
+Because the wall carries only 12\% of the stress at $\lambda=0.60$, the canopy contribution overtakes the decaying wall contribution within two cells.
+The mean shear shows the same thing: $dU/dy$ \emph{increases} away from the wall over the first four faces (15.0, 15.5, 17.1, 18.7).
+At $\lambda=0.15$ the two contributions overlap and the profile is flat over the first three cells.
+
+The dip spans only two or three grid points ($\Delta y=0.0016$, about 0.9 skin-friction wall units). Its existence is robust, but its depth and position are limited by the grid resolution.
+Moreover, in the wall cell $\varepsilon$ and $D_\nu$ individually depend on the ghost-point convention for the variance profile.
+We use the true ghost values: no-slip makes the ghost velocities antisymmetric, so for the streamwise and spanwise components $\avg{u'^2}_\text{ghost}=\avg{u'^2}_1$ and $\avg{w'^2}_\text{ghost}=\avg{w'^2}_1$. The Fortran code instead sets the ghost variance to minus the first-cell value, which lowers its wall-cell $\varepsilon$ to 0.037 (ours: 0.054).
+Only $D_\nu-\varepsilon$ is convention-independent, and it agrees between the two codes.
+Wall-cell values of $\varepsilon$ and $D_\nu$ should therefore be shown with this caveat, or omitted.
+
+\subsection{Residuals}
+\begin{table}[H]\centering\small
+\caption{Largest TKE residual for $y<0.1$, as a fraction of the peak production.}
+\label{tab:resid}
+\begin{tabular}{lccc}
+\toprule
+& smooth & $\lambda=0.15$ & $\lambda=0.60$\\
+\midrule
+old centred stencil for $\varepsilon$ & 0.033 & 0.181 & 0.252\\
+solver stencil, all cells & 0.013 & 0.017 & 0.026\\
+solver stencil, above the wall cell & 0.009 & 0.017 & 0.015\\
+Fortran code's own closure (\code{Bal}) & -- & -- & 0.008\\
+\bottomrule
+\end{tabular}
+\end{table}
+The remaining residual changes sign and has no systematic shape, consistent with sampling error.
+The half-sample spread of the integrated residual (0.002 and 0.004 of the input for the two canopies) is of the same size.
+
+%======================================================================
+\section{Reynolds-stress budgets}
+\label{sec:rs}
+%======================================================================
+\subsection{Equations and discretisation}
+For the stress $\avg{u_i'u_j'}$ of a statistically steady channel with mean flow $U(y)$,
+\begin{equation}
+\begin{split}
+0={}&\underbrace{-\avg{u_i'v'}\frac{dU_j}{dy}-\avg{u_j'v'}\frac{dU_i}{dy}}_{P_{ij}}
+\;-\;\underbrace{2\nu\avg{\frac{\partial u_i'}{\partial x_k}\frac{\partial u_j'}{\partial x_k}}}_{\varepsilon_{ij}}
+\;\underbrace{-\frac{d\avg{v'u_i'u_j'}}{dy}}_{T_{ij}}\\
+&+\underbrace{\avg{p'\Big(\frac{\partial u_i'}{\partial x_j}+\frac{\partial u_j'}{\partial x_i}\Big)}}_{R_{ij}}
+\;+\;\Pi^{d}_{ij}
+\;+\;\underbrace{\nu\frac{d^2\avg{u_i'u_j'}}{dy^2}}_{D_{ij}}
+\;+\;\underbrace{\avg{u_i'f_j'+u_j'f_i'}}_{F_{ij}} .
+\end{split}
+\label{eq:rs}
+\end{equation}
+The velocity--pressure-gradient term $\Pi_{ij}=-\avg{u_i'\partial_jp'+u_j'\partial_ip'}$ is split into the pressure--strain $R_{ij}$, which only exchanges energy between components ($R_{ii}=0$), and the pressure diffusion $\Pi^d_{ij}=\Pi_{ij}-R_{ij}$.
+In the homogeneous directions $\Pi^d$ vanishes, so $\Pi^d_{uu}=\Pi^d_{ww}=0$, $\Pi^d_{vv}=-2\,d\avg{p'v'}/dy$ and $\Pi^d_{uv}=-d\avg{p'u'}/dy$.
+Only $\avg{u'u'}$ and $\avg{u'v'}$ have production: $P_{uu}=-2\avg{u'v'}dU/dy$ and $P_{uv}=-\avg{v'v'}dU/dy$.
+Half the trace of \eqref{eq:rs} is the TKE equation~\eqref{eq:tke}.
+
+All terms follow the rules of §\ref{sec:disc}.
+\begin{itemize}
+\item \emph{Normal stresses.} Each is evaluated at the location of its own velocity component, with the solver's one-cell differences and metrics. Wall-normal ($v$, $x$-face) quantities are averaged to the cell centres as in the Fortran code.
+$\varepsilon_{ii}$ and $D_{ii}$ are the per-component parts of the TKE terms. $\Pi_{ii}$ is $-2\avg{u_i'\,\delta_ip'}$ with the solver's pressure-gradient stencil, and $R_{ii}=2\avg{p'\,\delta_iu_i'}$ uses the compact divergence stencil at the centres.
+\item \emph{Shear stress.} $u'$ and $v'$ (code $w$ and $u$) live on different faces, so $\avg{u'v'}$ is formed on the edge between them (wall-normal face $\times$ streamwise face) from two-point averages, as the solver forms its advective fluxes. $\varepsilon_{uv}$ and $D_{uv}$ are built from one-cell differences of the two edge values and form a summation-by-parts pair, as in \eqref{eq:sbp}. $\Pi_{uv}$, $R_{uv}$ and $F_{uv}$ are evaluated on the same edges.
+\item $T_{ij}$ and $P_{uu}$ use cell-centred moments, as for the TKE. These are smooth quantities that do not involve squared gradients.
+\end{itemize}
+Twenty-five extra plane sums were added to the 3-D pass for this purpose. The TKE budget recomputed from the new pass is identical, bit for bit, to the one in §\ref{sec:tke}.
+
+\subsection{Checks}
+\begin{table}[H]\centering\small
+\caption{Consistency checks of the Reynolds-stress budgets. ``Interior'' excludes the wall cell and the cell next to the symmetry plane, where the ghost-value conventions differ.}
+\label{tab:rscheck}
+\begin{tabular}{p{0.62\textwidth}p{0.3\textwidth}}
+\toprule
+check & largest deviation\\
+\midrule
+half trace of $P$, $\varepsilon$, $T$, $D$, $F$ vs the TKE terms & $<2\times10^{-16}$ of max $P_{uu}$\\
+trace of the pressure--strain, $R_{uu}+R_{vv}+R_{ww}$ (discrete continuity) & $\le1.1\times10^{-6}$ of max $|R_{ii}|$\\
+$\Pi^d_{uu}$, $\Pi^d_{ww}$ (zero in homogeneous directions) & $\le4\times10^{-9}$ of max $P_{uu}$\\
+$\Pi^d_{uv}$ vs $-d\avg{p'u'}/dy$ from centre moments (interior) & $\le2.3\times10^{-5}$ of max $|P_{uv}|$\\
+half trace of $\Pi_{ii}$ vs TKE pressure transport $T_p$ (different stencils) & 0.4\%, 0.4\%, 1.6\% of max $P_{uu}$\\
+$\lambda=0.60$ vs Fortran \code{budget_ww/uu/vv.plt}: $\Pi_{ii}$, $F_{ii}$, $D_{ii}$, $\varepsilon_{ii}$ (interior) & $\le3\times10^{-5}$ of the streamwise term\\
+\quad same, production $P_{uu}$ & $3\times10^{-3}$ (interpolation of $\avg{u'v'}dU/dy$)\\
+\bottomrule
+\end{tabular}
+\end{table}
+The Fortran code writes the three normal-stress budgets (its shear-stress part is commented out). In code notation, \code{budget_ww} is the paper's $\avg{u'u'}$, \code{budget_uu} is $\avg{v'v'}$ and \code{budget_vv} is $\avg{w'w'}$; its \code{Pstr} column is $\Pi_{ii}=R_{ii}+\Pi^d_{ii}$.
+
+\begin{table}[H]\centering\small
+\caption{Largest residual for $y<0.1$, scaled by the largest production ($\avg{u'u'}$, $\avg{u'v'}$) or the largest pressure--strain ($\avg{v'v'}$, $\avg{w'w'}$), with the half-sample spread of the residual in brackets.}
+\label{tab:rsres}
+\begin{tabular}{lccc}
+\toprule
+& smooth & $\lambda=0.15$ & $\lambda=0.60$\\
+\midrule
+$\avg{u'u'}$ & 0.015 (0.005) & 0.017 (0.004) & 0.024 (0.010)\\
+$\avg{v'v'}$ & 0.011 (0.007) & 0.005 (0.005) & 0.006 (0.005)\\
+$\avg{w'w'}$ & 0.011 (0.007) & 0.010 (0.012) & 0.010 (0.011)\\
+$\avg{u'v'}$ & 0.011 (0.005) & 0.012 (0.005) & 0.008 (0.006)\\
+\bottomrule
+\end{tabular}
+\end{table}
+All four budgets close to 2.4\% or better, and the residuals are of the same size as the half-sample spread, i.e.\ sampling error.
+
+\subsection{Integral balances}
+\begin{table}[H]\centering\small
+\caption{Integrals of the terms of \eqref{eq:rs} over the half-channel and over the canopy layer $y<\delta_c$, as fractions of $P_{in}$.
+Over the full half-channel the transport terms $T$, $\Pi^d$ and $D$ integrate to $<10^{-3}$ for the normal stresses and are omitted.
+Dissipation is listed as the sink $-\varepsilon_{ij}$.}
+\label{tab:rsint}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llccccccccc}
+\toprule
+& & \multicolumn{5}{c}{whole half-channel} & \multicolumn{4}{c}{canopy layer $y<\delta_c$}\\
+\cmidrule(lr){3-7}\cmidrule(lr){8-11}
+& & $P$ & $F$ & $R$ & $-\varepsilon$ & res & $P$ & $F$ & $R$ & $-\varepsilon$\\
+\midrule
+$\avg{u'u'}$ & smooth & 1.109 & 0 & $-0.512$ & $-0.592$ & 0.005 & & & & \\
+& $\lambda=0.15$ & 1.208 & 0.122 & $-0.588$ & $-0.737$ & 0.005 & 0.322 & 0.118 & $-0.066$ & $-0.338$\\
+& $\lambda=0.60$ & 1.470 & 0.312 & $-0.954$ & $-0.827$ & 0.002 & 0.463 & 0.303 & $-0.309$ & $-0.448$\\
+\midrule
+$\avg{v'v'}$ & smooth & 0 & 0 & 0.211 & $-0.212$ & $-0.002$ & & & & \\
+& $\lambda=0.15$ & 0 & 0.000 & 0.242 & $-0.241$ & 0.001 & 0 & 0.000 & $-0.006$ & $-0.014$\\
+& $\lambda=0.60$ & 0 & $-0.006$ & 0.404 & $-0.399$ & $-0.002$ & 0 & $-0.006$ & 0.088 & $-0.096$\\
+\midrule
+$\avg{w'w'}$ & smooth & 0 & 0 & 0.301 & $-0.302$ & $-0.001$ & & & & \\
+& $\lambda=0.15$ & 0 & $-0.001$ & 0.346 & $-0.346$ & $-0.002$ & 0 & $-0.001$ & 0.072 & $-0.065$\\
+& $\lambda=0.60$ & 0 & $-0.018$ & 0.550 & $-0.531$ & 0.001 & 0 & $-0.019$ & 0.222 & $-0.187$\\
+\midrule
+$\avg{u'v'}$ & smooth & $-0.568$ & 0 & 0.522 & 0.032 & $-0.003$ & & & & \\
+& $\lambda=0.15$ & $-0.646$ & 0.004 & 0.594 & 0.033 & $-0.002$ & $-0.074$ & 0.003 & 0.108 & 0.003\\
+& $\lambda=0.60$ & $-0.988$ & 0.037 & 0.898 & 0.029 & $-0.002$ & $-0.258$ & 0.035 & 0.275 & $-0.006$\\
+\bottomrule
+\end{tabular}
+\end{table}
+The canopy-layer balances also contain transport. For $\avg{v'v'}$ the pressure diffusion $\Pi^d_{vv}$ brings in 0.017 ($\lambda=0.15$) and 0.025 ($\lambda=0.60$), and for $\avg{u'v'}$ the pressure diffusion is $-0.039$ and $-0.046$; the remaining transport terms are below 0.03.
+Table~\ref{tab:rsint} shows four results.
+\begin{enumerate}
+\item \textbf{The IB force feeds only the streamwise fluctuations.} $F_{uu}$ is a source equal to 10\% ($\lambda=0.15$) and 21\% ($\lambda=0.60$) of the shear production $P_{uu}$ over the channel, and 37\% and 65\% of it inside the canopy layer.
+For the cross-stream components the IB force is a weak \emph{sink} ($F_{vv}$, $F_{ww}<0$): the filaments resist cross-stream motion of the fluid like a drag.
+The whole TKE source $\Pi_f$ of §\ref{sec:tke} therefore enters through $\avg{u'u'}$, and reaches $\avg{v'v'}$ and $\avg{w'w'}$ only through the pressure.
+\item \textbf{The dense canopy redistributes more, and preferentially into the spanwise component.} Over the channel, the pressure--strain moves 46\% (smooth), 44\% ($\lambda=0.15$) and 54\% ($\lambda=0.60$) of the streamwise source $P_{uu}+F_{uu}$ to the other two components, and the spanwise component receives 58--59\% of it in all three cases.
+Inside the $\lambda=0.60$ canopy layer the transfer is 40\% of the local streamwise source, and the spanwise component receives 72\% of it (0.222 against 0.088).
+Inside the $\lambda=0.15$ canopy layer the transfer is smaller (15\%), and the wall-normal component even loses energy to pressure--strain ($R_{vv}=-0.006$): it is fed by pressure diffusion instead.
+This spanwise bias of the canopy turbulence is consistent with the large, strongly correlated spanwise tip displacements found in the clustering report.
+\item \textbf{Shear stress: production is balanced by the pressure--strain.} In all cases $R_{uv}$ removes 91--92\% of $P_{uv}$ over the channel, and dissipation only 3--6\%, as in smooth channels \citep{mansour1988}.
+In the $\lambda=0.60$ canopy layer the IB force also destroys shear stress, $F_{uv}=+0.035$, i.e.\ 14\% of $|P_{uv}|$ there (4\% for $\lambda=0.15$).
+\item \textbf{Wall-normal energy near the wall comes from pressure diffusion.} Below $y\approx0.009$--$0.012$ the pressure--strain takes energy \emph{out} of $\avg{v'v'}$ in all cases (the splatting effect, \citealp{mansour1988}), and $\Pi^d_{vv}$ supplies it (figure~\ref{fig:rsvv}).
+The canopies strengthen both terms, by about a third in inner units at $\lambda=0.60$, but do not change the mechanism.
+\end{enumerate}
+
+\subsection{Profiles}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{budgets/rs_budget_uu.png}
+\caption{Budget of the streamwise stress $\avg{u'u'}$ in total-$u_\tau$ inner units against $y^+$. The dissipation is plotted as the sink $-\varepsilon_{uu}$.}
+\label{fig:rsuu}
+\end{figure}
+For $\avg{u'u'}$ (figure~\ref{fig:rsuu}) the smooth case has the familiar structure: production peaking at $y^+\approx12$, dissipation balanced by viscous diffusion at the wall, and pressure--strain as a sink everywhere except in the first cells at the wall.
+At $\lambda=0.60$ the production peak moves to $y^+=26$ ($y=0.88h$), and the IB force peaks just below it, at $y=0.71h$, with nearly the same magnitude (0.088 against 0.101 in outer units).
+The pressure--strain sink is 7.6 times the smooth value in outer units and peaks at the same height as the production.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{budgets/rs_budget_vv.png}
+\caption{Budget of the wall-normal stress $\avg{v'v'}$.}
+\label{fig:rsvv}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{budgets/rs_budget_ww.png}
+\caption{Budget of the spanwise stress $\avg{w'w'}$. The IB force is a sink, peaking near $y^+\approx8$ at $\lambda=0.60$.}
+\label{fig:rsww}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{budgets/rs_budget_uv.png}
+\caption{Budget of the shear stress $\avg{u'v'}$ ($<0$). Production is negative and the pressure--strain positive. Near the wall $R_{uv}$ and $\Pi^d_{uv}$ are large and cancel: there only their sum $\Pi_{uv}$ is meaningful \citep{mansour1988}.}
+\label{fig:rsuv}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{budgets/rs_budget_canopy.png}
+\caption{The four budgets in the canopy region, outer units ($U_b^3/H$), linear $y$. Top $\lambda=0.15$, bottom $\lambda=0.60$; dotted line: mean tip height $h$.}
+\label{fig:rscan}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{budgets/rs_pressure_strain.png}
+\caption{Pressure--strain of the three normal stresses (outer units). The three curves add to zero at every height. Dotted line: mean tip height $h$.}
+\label{fig:rsps}
+\end{figure}
+Figure~\ref{fig:rsps} shows the redistribution directly. In all cases the streamwise component is the donor away from the wall and the spanwise component the main receiver.
+At $\lambda=0.60$ the streamwise loss peaks just below the tip ($y=0.88h$), and the spanwise gain peaks inside the canopy at $y\approx0.5h$.
+Near the wall the streamwise pressure--strain turns positive (0.014 at $\lambda=0.60$): there both the streamwise and the spanwise components receive energy from the wall-normal one (splatting).
+
+%======================================================================
+\section{Caveats}
+\label{sec:caveats}
+%======================================================================
+\begin{itemize}
+\item \textbf{Stationarity.} The time-derivative terms are omitted. The flows run at constant flow rate and are statistically stationary, and the closure of all three budgets confirms that the omitted terms are small.
+\item \textbf{Resolution and sub-grid terms.} The solver's viscous term contains no sub-grid model, and the budgets close without one.
+Whatever is unresolved by the grid is therefore invisible here, not absent. At $\lambda=0.60$ the first cell centre is at $y^+\approx1.2$ in total-$u_\tau$ units (0.4 in skin-friction units).
+\item \textbf{IB energy.} $\Pi_f$ and $P_c$ come from a penalty-type force (relative velocity $\times$ volume $\times$ coefficient). The net energy taken by the IB coupling ($P_c-\int\Pi_f$) includes both the work on the filaments and any loss in the coupling itself; the budget cannot separate them.
+\item \textbf{Wall cell.} Individual $\varepsilon$ and $D_\nu$ values in the first cell depend on the ghost-point convention (§\ref{sec:wall}).
+\item \textbf{Shear-stress budget at the top.} $\varepsilon_{uv}$ and $D_{uv}$ in the cell next to the symmetry plane would need the edge values above the last stored face and are not evaluated; $\avg{u'v'}$ and its budget vanish there.
+\item \textbf{Two canopies only.} The paper's $\lambda=0.30$, 0.45 and 1.20 cases are not on Raider, so trends in $\lambda$ rest on two points.
+\end{itemize}
+
+%======================================================================
+\section{Reproducibility}
+%======================================================================
+\sloppy
+\begin{itemize}
+\item 3-D pass: \code{scripts/stats_pass.py} with \code{jobs/stats_pass.slurm} (4 nodes $\times$ 64 ranks, 7 min) writes \code{DATA/stats/<case>_run_sums.npz}.
+These contain the native one-cell squared differences \code{n2_*} used for $\varepsilon$ and $D_\nu$.
+\item Budgets and the standard figures: \code{scripts/budgets.py} (login node, seconds) writes \code{DATA/budgets/budgets_run.npz} and \code{FIGURES/budgets/*.png}.
+\item Numbers in this report and figure~\ref{fig:epscomp}: \code{scripts/plot_budget_report.py}.
+\item Stencil test: \code{scripts/dissipation_test.py} with \code{jobs/dissipation_test.slurm} (25 min), then \code{scripts/plot_dissipation_test.py}.
+Results from the old stencil are kept in \code{DATA/stats/previous_widestencil/}.
+\item Reynolds-stress budgets (§\ref{sec:rs}): \code{scripts/reynolds_stress_budgets.py} (login node, seconds) reads the same sums (keys listed in \code{RS} in \code{stats_pass.py}), prints the checks and integrals,
+and writes \code{DATA/budgets/reynolds_stress_run.npz} and \code{FIGURES/budgets/rs_*.png}.
+\item Solver stencil and metric formulas: \code{docs/NUMERICS.md}, taken from the subroutine \code{rhs} of the Fortran budget code and from the grid generator \code{grid.f}.
+\end{itemize}
+\fussy
+
+\begin{thebibliography}{9}
+\bibitem[Finnigan(2000)]{finnigan2000}
+Finnigan, J. 2000 Turbulence in plant canopies. \emph{Annu. Rev. Fluid Mech.} \textbf{32}, 519--571.
+\href{https://doi.org/10.1146/annurev.fluid.32.1.519}{doi:10.1146/annurev.fluid.32.1.519}
+\bibitem[Mansour et~al.(1988)Mansour, Kim \& Moin]{mansour1988}
+Mansour, N.~N., Kim, J. \& Moin, P. 1988 Reynolds-stress and dissipation-rate budgets in a turbulent channel flow. \emph{J. Fluid Mech.} \textbf{194}, 15--44.
+\href{https://doi.org/10.1017/S0022112088002885}{doi:10.1017/S0022112088002885}
+\bibitem[Morinishi et~al.(1998)Morinishi, Lund, Vasilyev \& Moin]{morinishi1998}
+Morinishi, Y., Lund, T.~S., Vasilyev, O.~V. \& Moin, P. 1998 Fully conservative higher order finite difference schemes for incompressible flow. \emph{J. Comput. Phys.} \textbf{143}, 90--124.
+\href{https://doi.org/10.1006/jcph.1998.5962}{doi:10.1006/jcph.1998.5962}
+\bibitem[Pope(2000)]{pope2000}
+Pope, S.~B. 2000 \emph{Turbulent Flows}. Cambridge University Press.
+\href{https://doi.org/10.1017/CBO9780511840531}{doi:10.1017/CBO9780511840531}
+\bibitem[Raupach \& Shaw(1982)]{raupach1982}
+Raupach, M.~R. \& Shaw, R.~H. 1982 Averaging procedures for flow within vegetation canopies. \emph{Boundary-Layer Meteorol.} \textbf{22}, 79--90.
+\href{https://doi.org/10.1007/BF00128057}{doi:10.1007/BF00128057}
+\end{thebibliography}
+
+\end{document}

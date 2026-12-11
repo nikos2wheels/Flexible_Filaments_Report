@@ -1,0 +1,1030 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\newcommand{\lci}{\lambda_{ci}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+% a compact box for "what the quantity means"
+\newcommand{\measures}[1]{\par\smallskip\noindent\fcolorbox{black!25}{black!3}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{What it measures.} #1}}\par\smallskip}
+
+\title{Filament motion, filament clustering and vortical structures in the biofilm-streamer channel flows\\[4pt]
+\large How the filaments move; Test~1 (clustering), Test~3 (vortical structures) and Test~4 (time-lagged causality)}
+\author{Post-processing notes prepared with Claude Code}
+\date{10 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+This note documents analyses of the gridA1 simulations (smooth wall, $\lambda=0.15$, $\lambda=0.60$; $Re_b=20\,000$).
+It first describes \emph{how the filaments move} (\S\ref{sec:motion}), because Tests~1 and~4 describe each filament by its tip.
+\emph{Test~1} asks whether the filament tips cluster and whether the clustering is imposed by coherent flow structures.
+\emph{Test~3} asks whether the near-wall flow over the canopies is still organised by streaks and hairpin-type vortices,
+or whether spanwise (Kelvin--Helmholtz-type) rollers form at the canopy edge.
+\emph{Test~4} uses the time-resolved data to ask whether the flow drives the filaments or the filaments drive the flow.
+For every quantity the main text gives its definition and what it measures; the step-by-step construction is in the appendices.
+In short:
+(o) The filaments lie strongly reclined (end-to-end elevation $3^\circ$ and $9^\circ$). They bend sharply at the clamped base and are smooth above it.
+Their displacement is close to a rigid swing about the base, so the \emph{tip displacement} represents the top third of the filament well (it explains 77--94\% of its variance).
+The \emph{tip velocity} does not (29--56\%): the free end whips, and disturbances run from the base to the tip.
+(i) The tips of the $\lambda=0.60$ canopy are strongly clustered and those of $\lambda=0.15$ weakly. The clustering comes from neighbouring
+filaments moving \emph{together} over streamwise-elongated patches several filament spacings long, with a shape similar to the near-wall velocity structures. The result is unchanged when the top third of each filament is used instead of the tip.
+(ii) We find \emph{no} statistical signature of dominant spanwise rollers in either canopy. At $\lambda=0.15$ the near-wall streak/quasi-streamwise-vortex
+organisation survives almost unchanged. At $\lambda=0.60$ the streaks are weakened and shortened about threefold, and the canopy layer is filled with shorter, more randomly oriented vortices.
+Above about $2h$ all three flows have the same inclined, streamwise-elongated structure.
+(iii) The filament tips move with the fluid almost as passive markers in the spanwise and wall-normal directions (correlation 0.97--0.99), with no response delay that the data can resolve.
+Lead--lag alone therefore cannot fix the direction of cause and effect. However, the patterns of filament motion travel at the convection velocity of the flow structures (0.39--0.40\,$U_b$),
+about twice the local mean velocity at the tips, and sweeps above the canopy flatten it. Both indicate that the flow organises the filament motion and hence the clustering.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Data and notation}\label{sec:data}
+
+\paragraph{Cases and samples.}
+All statistics use the \code{run/} folders (independent samples, every snapshot used):
+smooth 200 snapshots, $\lambda=0.15$ 125 snapshots ($N_f=1154$ filaments), $\lambda=0.60$ 93 snapshots ($N_f=4616$).
+Time-resolved quantities use the \code{run_viz} folders (100 consecutive snapshots, $\Delta t=0.005\,H/U_b$).
+The domain is $L_x\times H\times L_z = 3\times1\times1$, with $1920\times204\times640$ interior cells, a uniform wall-parallel spacing $\Delta=1/640$ and $\nu=5\times10^{-5}$.
+Each filament has length $L=0.125$ and is represented by 100 markers; it is not resolved by the grid and acts on the fluid with a virtual diameter $D_v=2\Delta$.
+
+\paragraph{Notation.}
+We use the paper's axes: $x$ streamwise, $y$ wall-normal, $z$ spanwise, with velocities $(u,v,w)$.
+In the code and plotfiles these are $(z,x,y)$ and $(w,u,v)$. The relabelling is cyclic, so handedness and the signs of vorticity are preserved.
+$\avg{\cdot}$ is the average over time and the two homogeneous directions, and primes denote fluctuations.
+Friction velocities (validated against the paper's Table~2): total $u_\tau=\sqrt{\Pi H}=0.0494,\,0.0532,\,0.0781$ and wall (viscous) $u_{\tau,\nu}=0.0494,\,0.0406,\,0.0274$
+for smooth, $\lambda=0.15$, $\lambda=0.60$. Mean tip heights (mean shape, paper App.~B) are $h=0.0065$ and $0.0188$,
+and the inflection points are $y_i=0.0047$ and $0.0076$.
+The numerics shared by all tests (staggered-grid operators, parallel processing) are described in Appendix~\ref{app:numerics}.
+
+%======================================================================
+\section{How the filaments move}\label{sec:motion}
+
+Tests~1 and~4 describe each filament by a single point, its tip. The filaments are very flexible, so this section asks first how they move:
+do the 100 markers of a filament move together, or does the filament bend into kinks and short waves? And is the tip therefore representative of the upper part of the filament?
+The construction of every quantity below is detailed in Appendix~\ref{app:motion}.
+
+\subsection{Quantities}
+Let $\bm X_j(s,t)$ be the position of the point at arc length $s$ ($0\le s\le L$) of filament $j$ at time $t$, measured from its base, in paper axes.
+
+\paragraph{Mean shape and deflection.}
+\begin{equation}
+\overline{\bm X}(s)=\avg{\bm X_j(s,t)}_{j,t},\qquad \bm X'_j(s,t)=\bm X_j(s,t)-\overline{\bm X}(s),
+\end{equation}
+where the average runs over all filaments $j$ and snapshots $t$. $\bm X'$ is the \emph{deflection}: how far each point of the filament is from where it is on average.
+\measures{$\overline{\bm X}(s)$ is the shape of the average filament; $\bm X'$ is its instantaneous motion about that shape.}
+
+\paragraph{Amplitude along the filament.}
+\begin{equation}
+\sigma_a(s)=\avg{X'^2_a(s)}^{1/2},\qquad a\in\{x,y,z\}.
+\end{equation}
+\measures{How far each point of the filament typically moves in direction $a$. If the filament swings as a rigid rod hinged at its base, $\sigma_a$ grows in proportion to $s$; bending along the filament makes it depart from a straight line.}
+
+\paragraph{Correlation with the tip.}
+\begin{equation}
+R_a(s)=\frac{\avg{X'_a(s)\,X'_a(L)}}{\sigma_a(s)\,\sigma_a(L)},\qquad
+\overline{R^2_a}=\frac{3}{L}\int_{2L/3}^{L}R_a^2(s)\,ds .
+\label{eq:rtip}
+\end{equation}
+The same quantity with the marker velocity $\bm V'(s,t)$ in place of $\bm X'$ is written $R^{V}_a(s)$.
+\measures{\emph{When the tip moves in direction $a$, does the point at $s$ move with it?} $R_a=1$: exactly in step; $R_a=0$: unrelated.
+$R_a^2$ is the fraction of the motion of point $s$ that is predicted by the motion of the tip, and $\overline{R^2_a}$ is that fraction averaged over the top third of the filament.
+This is the direct test of whether the tip is representative of the upper part.}
+
+\paragraph{Modes of motion (proper orthogonal decomposition).}
+\begin{equation}
+\int_0^L C(s,s')\,\phi_n(s')\,ds'=\mu_n\,\phi_n(s),\qquad C(s,s')=\avg{\bm X'(s)\cdot\bm X'(s')} ,
+\end{equation}
+where $\phi_n(s)$ is the $n$-th mode shape and $\mu_n$ its energy (mean-square deflection); modes are ranked by $\mu_n$.
+\measures{The POD finds the shapes the filament takes most often, in order of importance. If one mode carries almost all of $\sum\mu_n$, the filament moves as one piece; if many modes share the energy, the filament is wavy, with bends of short wavelength.}
+
+\paragraph{Local bending.}
+\begin{equation}
+\cos\theta_k=\bm t_k\cdot\bm t_{k+1},\qquad \kappa_k=\theta_k/\Delta s ,
+\end{equation}
+where $\bm t_k$ is the unit vector along segment $k$ (between markers $k$ and $k+1$), $\Delta s=L/99$ the marker spacing, $\theta_k$ the turning angle at marker $k+1$ and $\kappa_k$ the local curvature.
+We also count the \emph{inflections} in the upper half of each filament: the number of times the bending changes sign (counting only bends larger than $2^\circ$).
+\measures{Kinks are large turning angles; waviness is repeated changes of the bending direction, i.e.\ many inflections.}
+
+\paragraph{Propagation along the filament (time-resolved).}
+\begin{equation}
+C_a(s,\tau)=\frac{\avg{X'_a(s,t)\,X'_a(L,t+\tau)}}{\sigma_a(s)\,\sigma_a(L)},\qquad \tau^\ast(s)=\arg\max_\tau C_a(s,\tau) .
+\end{equation}
+\measures{\emph{Does a movement appear first lower down the filament and later at the tip?} $\tau^\ast(s)>0$ means that the point at $s$ moves first and the tip repeats the movement $\tau^\ast$ later. The ratio of the distance to the delay is the speed at which the disturbance travels.}
+
+\subsection{Results}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{filament_motion/filament_motion_profiles.png}
+\caption{Left two columns: side and top views of 40 instantaneous filaments (grey) and the mean shape (black); the side view is stretched $\times2$ vertically.
+Third column: amplitude $\sigma_a(s)$ normalised by its tip value, for the displacement (solid) and velocity (dashed); dotted: rigid rotation.
+Right column: correlation with the tip, $R_a(s)$ and $R^V_a(s)$; grey band: top third. Top row $\lambda=0.15$, bottom row $\lambda=0.60$.}
+\label{fig:motion}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Mean shape and motion of the filaments (all \code{run/} snapshots: $1.4\times10^5$ and $4.3\times10^5$ filament samples).}\label{tab:motion}
+\begin{tabular}{p{8.0cm}cc}
+\toprule
+& $\lambda=0.15$ & $\lambda=0.60$\\
+\midrule
+mean tip position from the base $(\overline{X},\overline{Y})(L)$ & (0.123, 0.0064) & (0.117, 0.0178)\\
+end-to-end elevation above the wall & $3.0^\circ$ & $8.7^\circ$\\
+tip RMS $(\sigma_x,\sigma_y,\sigma_z)(L)$ & (0.0014, 0.0041, 0.0130) & (0.0054, 0.0108, 0.0244)\\
+\midrule
+turning angle at the base (median) & $29^\circ$ & $26^\circ$\\
+share of the filament's total turning taken by the base joint & 0.43 & 0.23\\
+turning angle for $s>0.1L$ (median; 99th percentile) & $<0.5^\circ$; $<3.5^\circ$ & $<1.5^\circ$; $<8.5^\circ$\\
+bends $>10^\circ$ beyond marker 5, per filament sample & 0.0005 & 0.06 (90\% at $s>0.7L$)\\
+filaments with no inflection ($>2^\circ$) in the upper half & 99.8\% & 91--93\%\\
+\midrule
+POD: energy of mode 1 (3 components; spanwise only) & 0.86; 0.95 & 0.77; 0.93\\
+POD: modes for 90\% / 99\% of the energy & 2 / 5 & 2 / 7\\
+\midrule
+$\overline{R^2}$ top third, displacement: spanwise, wall-normal, streamwise & 0.94, 0.91, 0.82 & 0.91, 0.82, 0.77\\
+$\overline{R^2}$ top third, velocity: spanwise, wall-normal, streamwise & 0.56, 0.38, 0.29 & 0.51, 0.34, 0.29\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What Figure~\ref{fig:motion} and Table~\ref{tab:motion} show.}
+\begin{enumerate}
+\item \textbf{The filaments lie almost flat and bend at the base.} The mean filament rises only $0.0064$ and $0.0178$ over its length of $0.125$.
+The clamped base is vertical, so the filament turns sharply in the first segment (median $26$--$29^\circ$) and the base joint alone takes 43\% ($\lambda=0.15$) and 23\% ($\lambda=0.60$) of all the turning along the filament.
+The canopy height is therefore set mainly by how far the filament is reclined, not by a gradual bending along it.
+\item \textbf{Above the base the filaments are smooth.} Beyond the first tenth of the filament the median turning angle is below $1.5^\circ$ per segment, there are no marker-to-marker zig-zags, and 91--99.8\% of the filaments have no inflection in their upper half.
+At $\lambda=0.60$ about one filament sample in 17 carries a local bend larger than $10^\circ$, almost always in the top 30\% of the filament: occasional curls near the free end.
+\item \textbf{The motion is close to a rigid swing.} $\sigma_a(s)$ grows almost linearly from the base (Fig.~\ref{fig:motion}, third column), and one POD mode, a near-linear rotation, carries 93--95\% of the spanwise motion (Fig.~\ref{fig:pod}).
+The second mode (5\%) bends the filament, with a node near $s\approx0.75L$ and a large tip amplitude.
+\item \textbf{The tip displacement represents the top third well.} The tip predicts 91--94\% of the spanwise and 82--91\% of the wall-normal displacement of the top third ($\overline{R^2}$, Table~\ref{tab:motion}).
+\item \textbf{The tip velocity does not.} Its amplitude rises sharply over the last 10--20\% of the filament (dashed lines, third column), and it predicts only 29--56\% of the velocity of the top third.
+The free end moves faster and more erratically than the rest of the filament: it \emph{whips}.
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{filament_motion/filament_motion_pod_bending.png}
+\caption{Left: POD energy fractions (3 components). Centre: the first three POD modes of the spanwise deflection, with their energy; dotted: rigid rotation; dash-dotted: first bending mode of a clamped cantilever.
+Right: turning angle between consecutive segments along the filament, median (solid; values below $0.25^\circ$ are at the bin floor) and 99th percentile (dashed).}
+\label{fig:pod}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{filament_motion/filament_motion_lags.png}
+\caption{Time-resolved data (\code{run_viz}): delay $\tau^\ast$ with which the tip repeats the motion of a point lower on the filament, against the streamwise distance from that point to the tip (mean shape). Points at $s/L=0.33$, 0.5, 0.67, 0.75, 0.9.
+Dashed: propagation at the convection velocity of the flow structures ($0.4U_b$); dotted: at $0.9U_b$.}
+\label{fig:lags}
+\end{figure}
+
+\paragraph{What Figure~\ref{fig:lags} shows.}
+Movements appear first lower on the filament and reach the tip later: the delay is 0.08--0.10 from $s=L/3$ (for some components this reaches the edge of the lag window, 0.1) and 0.03--0.05 from $s=3L/4$.
+The disturbance therefore runs from the base to the free end, at mostly $0.6$--$1.0\,U_b$ (spanwise: 0.8--1.1; the point at $0.9L$ is too close to the tip for a reliable speed).
+That is faster than the flow structures at the tip height (0.4\,$U_b$, Test~4), so it is not simply a structure sweeping along the reclined filament; a wave travelling along the filament is a likely explanation, not tested here.
+It explains why the tip \emph{velocity} correlates poorly with the rest of the filament: the velocity changes on time scales comparable with this travel time along the filament ($\approx0.1$), so the delay decorrelates it, while the slower displacement is hardly affected.
+
+\paragraph{Direct check of Test~1 with the top third.}
+Test~1 was repeated with the mean position of the top third of each filament ($s\ge2L/3$) in place of the tip.
+The coherence of the motion is unchanged: $\rho_z$ has $L_x\times L_z=0.195\times0.035$ against $0.185\times0.035$ ($\lambda=0.15$) and $0.105\times0.045$ for both ($\lambda=0.60$).
+The clustering is slightly weaker but clearly present: $\sigma_A$ exceeds the shuffled control by 26\% (tips: 33\%) at $\lambda=0.60$ and by 5\% (tips: 6\%) at $\lambda=0.15$.
+It is weaker because the top-third centroid is closer to the base and moves less (spanwise RMS 0.020 against 0.024).
+
+\subsection{Consequences for the rest of the report}
+\begin{itemize}
+\item Results based on the tip \emph{displacement} (Test~1: clustering and coherence; the tip height in Test~4) describe the motion of the whole upper part of the filament.
+\item Results based on the tip \emph{velocity} (the velocity coherence in Test~1, the lag correlations and the ``passive marker'' result in Test~4) describe the \emph{free end}, which whips and follows the local fluid closely. They should not be read as the motion of the upper part as a whole.
+\item The filaments are not resolved by the grid: the flow cannot bend them on wavelengths shorter than about 2--4 grid cells (5--10\% of $L$). The little short-scale bending present sits near the free end.
+\end{itemize}
+
+%======================================================================
+\section{Test 1: clustering of filament tips}\label{sec:test1}
+
+\subsection{Question and logic of the test}
+The bases of the filaments are clamped at fixed positions. Their layout turns out to be statistically indistinguishable from a random (Poisson) one (Table~\ref{tab:sigma}).
+Any non-random arrangement of the \emph{tips} must therefore come from the tip displacements.
+A set of displacements can produce clustering only if neighbouring filaments are displaced \emph{coherently}; independent random displacements, even large ones, leave a random layout random.
+We test this directly with a \emph{shuffled control}: the same bases and the same set of displacements, but with the displacements handed out to the filaments in a random order.
+It keeps every property of the displacements taken one filament at a time and removes only their spatial arrangement (Appendix~\ref{app:shuffle}).
+Any difference in clustering between the real tips and the control is therefore caused by the coherence of the displacements.
+
+\subsection{Quantities}
+For filament $j$ the base is $\bm b_j$ and the tip displacement is $\bm d_j(t)=\bm X_j(L,t)=(d_x,d_y,d_z)_j$; $d_y$ is the tip height.
+The tip position in the wall-parallel plane is $\bm p_j=\bm b_j+(d_x,d_z)_j$, wrapped into the periodic box $[0,3)\times[0,1)$.
+The mean filament spacing is $\ell_f=(L_xL_z/N_f)^{1/2}=0.051$ ($\lambda=0.15$) and $0.0255$ ($\lambda=0.60$).
+
+\paragraph{Shuffled control.}
+\begin{equation}
+\bm{p}^{\,s}_j=\bm{b}_j+(d_x,d_z)_{\pi(j)} ,
+\end{equation}
+where $\pi$ is a random permutation of the filament labels, drawn anew in every snapshot: each base receives the actual displacement of another, randomly chosen filament.
+\measures{A layout with exactly the same bases and the same displacements as the real one, but with no spatial coherence. It is the null hypothesis ``the displacements are not organised in space''.}
+
+\paragraph{Voronoi clustering statistic \citep{monchaux2010}.}
+\begin{equation}
+\sigma_A=\Big\langle\big(A_j/\bar A-1\big)^2\Big\rangle^{1/2},
+\end{equation}
+where $A_j$ is the area of the Voronoi cell of tip $j$ (the part of the plane closer to tip $j$ than to any other tip), $\bar A=L_xL_z/N_f$ the mean cell area, and the average runs over all tips and snapshots.
+\measures{$1/A_j$ is the local number density at tip $j$. Clustering produces crowded regions (small cells) and voids (large cells), which widens the distribution of $A/\bar A$ and raises $\sigma_A$.
+For points placed independently at random $\sigma_A\simeq0.53$ \citep{ferenc2007}.}
+
+\paragraph{Anisotropic pair correlation.}
+\begin{equation}
+g(\Delta x,\Delta z)=\frac{\big\langle\#\{(i,j),\,i\ne j:\ \bm{p}_j-\bm{p}_i\in \text{bin}(\Delta x,\Delta z)\}\big\rangle_t}{N_f\, n\, \delta^2},
+\end{equation}
+where the numerator is the number of ordered tip pairs whose separation falls in the $\delta\times\delta$ bin centred at $(\Delta x,\Delta z)$, averaged over snapshots, $n=N_f/(L_xL_z)$ is the number density, and the denominator is that number for random points.
+We show the ratio $g_{\rm tip}/g_{\rm shuffled}$, which removes the noise of the one fixed base pattern.
+\measures{\emph{Given a tip, how likely is it to find another tip displaced from it by $(\Delta x,\Delta z)$, compared with a random layout?} $g>1$: more neighbours there than random (clustering); $g<1$: fewer.
+Because it depends on the separation vector, it distinguishes streamwise from spanwise arrangements.}
+
+\paragraph{Coherence of the filament motion.}
+\begin{equation}
+\rho_a(\Delta x,\Delta z)=\frac{\big\langle d'_{a,i}\,d'_{a,j}\big\rangle_{\bm b_j-\bm b_i\in\text{bin}(\Delta x,\Delta z)}}{\big\langle d'^2_a\big\rangle},
+\end{equation}
+where $d'_{a,j}$ is the fluctuation of displacement component $a$ of filament $j$ about the mean over all filaments in that snapshot.
+The subscript $a$ selects the displacement component (streamwise $d_x$, tip height $d_y$, spanwise $d_z$); $(\Delta x,\Delta z)$ is the separation of the two filaments' \emph{bases}, which are fixed.
+The numerator averages the product over all filament pairs whose bases are separated by $(\Delta x,\Delta z)$ and over all snapshots.
+The coherence lengths $L_x$ and $L_z$ are the separations along the two axes where $\rho_a$ first drops below $e^{-1}$.
+\measures{\emph{If one filament is bent in some direction, how likely is a filament whose base is at $(\Delta x,\Delta z)$ from it to be bent the same way?}
+$\rho_a=1$ at zero separation and $\rho_a\approx0$ for unrelated filaments.
+It is the filament analogue of a two-point velocity correlation $R_{ww}(\Delta x,\Delta z)$, with the filaments as the (irregularly placed) measurement points and their displacements as the measured signal.}
+
+The same correlation with the tip velocity in place of the displacement is written $\rho^V_a$.
+\measures{The coherence of the instantaneous motion of the tips, rather than of their accumulated displacement. §\ref{sec:motion} shows that the tip velocity describes the free end.}
+
+The step-by-step construction of all four quantities, with explanatory figures, is in Appendix~\ref{app:test1}.
+
+\subsection{Results}
+\begin{table}[H]\centering\small
+\caption{Voronoi clustering statistic $\sigma_A$ (Poisson $\simeq0.53$). The tips are compared with the shuffled-displacement control.}\label{tab:sigma}
+\begin{tabular}{lcccccc}
+\toprule
+case & tips & shuffled control & bases & Poisson & excess, tips/control $-1$ & top third (§\ref{sec:motion})\\
+\midrule
+$\lambda=0.15$ & 0.558 & 0.524 & 0.526 & 0.533 & $+6\%$ & $+5\%$\\
+$\lambda=0.60$ & 0.716 & 0.538 & 0.538 & 0.527 & $+33\%$ & $+26\%$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{filament_clustering/voronoi_area_pdf.png}
+\caption{PDF (per decade) of the normalised Voronoi cell area $A/\bar A$ of the tips, compared with the shuffled-displacement control, the bases and random Poisson points.
+The shuffled control and the bases fall on the Poisson curve. The $\lambda=0.60$ tips have excess probability at both small areas (clusters) and large areas (voids),
+which is the classic signature of preferential concentration. The $\lambda=0.15$ tips show the same trend, but weakly.}
+\label{fig:vor}
+\end{figure}
+
+\paragraph{What Figure~\ref{fig:vor} shows.}
+For both canopies the shuffled control coincides with the bases and with the Poisson curve.
+Reassigning the displacements at random therefore produces no clustering, however large the displacements are.
+The real tips deviate from it, slightly at $\lambda=0.15$ and strongly at $\lambda=0.60$ (Table~\ref{tab:sigma}).
+Because the only difference between tips and control is the spatial arrangement of the same displacements, the clustering is caused by displacements that are coherent between neighbouring filaments.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{filament_clustering/pair_and_displacement_correlation.png}
+\caption{Left: tip clustering relative to the control, $g_{\rm tip}/g_{\rm shuffled}(\Delta x,\Delta z)$.
+Centre and right: correlation of the spanwise displacement $\rho_z$ and of the tip height $\rho_y$ of filament pairs, versus the separation of their bases.
+Top row $\lambda=0.15$, bottom row $\lambda=0.60$.}
+\label{fig:gmap}
+\end{figure}
+
+\paragraph{What Figure~\ref{fig:gmap} shows.}
+\begin{itemize}
+\item \emph{Left column.} At $\lambda=0.60$ there is a $68\%$ excess of tip pairs at the smallest separations ($g_{\rm tip}/g_{\rm shuffled}=1.68$).
+The excess region is elongated in $x$, and it is flanked by a deficit ($\simeq0.94$) at $|\Delta z|\approx0.06$--$0.10$.
+So the tips gather into streamwise-aligned bands separated in the spanwise direction.
+At $\lambda=0.15$ the excess (1.42) is confined to a narrow streamwise row ($\Delta z\approx0$, $|\Delta x|\lesssim0.08$): tips line up one behind another.
+\item \emph{Centre column.} The spanwise displacements of neighbouring filaments are strongly correlated.
+The correlated region is a streamwise-elongated ellipse, $L_x\times L_z=0.185\times0.035$ ($\lambda=0.15$) and $0.105\times0.045$ ($\lambda=0.60$).
+That is 3.6 and 4.1 filament spacings in $x$, with aspect ratios of 5 and 2.3.
+\item \emph{Right column.} Tip heights are correlated over a narrower, also streamwise-elongated region ($L_x=0.115$ and $0.045$; $L_z=0.025$ and $0.015$).
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\textwidth]{filament_clustering/spanwise_displacement_correlation_cuts.png}
+\caption{Cuts through $\rho_z$ along the streamwise and spanwise separation, in canopy wall units $\nu/u_{\tau,\nu}$. Dotted vertical lines: mean filament spacing $\ell_f$. Grey dotted horizontal line: $e^{-1}$.}
+\label{fig:cuts}
+\end{figure}
+
+\paragraph{Displacement versus velocity coherence.}
+Figure~\ref{fig:dv} compares the coherence of the displacement with that of the tip velocity, and with the fluid's own correlation $R_{ww}$ at the tip height (Test~3).
+The velocity coherence is much shorter (Table~\ref{tab:lengths}): neighbouring tips one spacing apart in the spanwise direction are barely correlated in velocity ($\rho^V_z=0.09$ at $\lambda=0.60$, against $\rho_z=0.38$ for the displacement).
+Allowing for a time delay recovers much of the difference. A velocity pattern passes one filament and reaches the next one downstream later, with a delay that grows linearly with the separation at $0.40\,U_b$, the convection velocity of the flow structures (Test~4).
+Taking for each separation the correlation at its best delay (time-resolved data, Appendix~\ref{app:coh}) triples the velocity coherence length at $\lambda=0.60$, from 0.025 to 0.075, which is about 70\% of the displacement length.
+The displacement, which accumulates the velocity over time, is therefore correlated over longer streamwise distances mainly because the patterns that push the filaments are convected past them.
+The tip velocity describes the free end (§\ref{sec:motion}); with the mean velocity of the top third the velocity coherence is longer ($L_x=0.055$ and 0.035), but still well below the displacement coherence.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{filament_clustering/displacement_vs_velocity_coherence.png}
+\caption{Spanwise coherence of the displacement $\rho_z$ (first column) and of the tip velocity $\rho^V_z$ (second column), with $e^{-1}$ contours. Third and fourth columns: cuts along $\Delta x$ and $\Delta z$:
+displacement (blue), tip velocity at equal times (orange solid), tip velocity at the best time delay (orange dashed, \code{run_viz}), and the fluid $R_{ww}$ at the tip height (grey dotted). Dashed vertical lines: $\ell_f$. Top $\lambda=0.15$, bottom $\lambda=0.60$.}
+\label{fig:dv}
+\end{figure}
+
+\paragraph{Comparison with the flow structures at the tip height.}
+Table~\ref{tab:lengths} compares the coherence of the filament motion with the two-point correlations of the velocity at the tip height (from Test~3, \S\ref{sec:test3}), using the same $e^{-1}$ criterion.
+The displacement coherence has the same streamwise-elongated shape and the same order of size as the streamwise ($R_{uu}$) and spanwise ($R_{ww}$) velocity structures at that height.
+It is longer than $R_{ww}$ in $x$, mainly because of the convection effect described above, and wider than $R_{ww}$ in $z$ by about the RMS lateral tip excursion ($0.013$ and $0.024$).
+The tip-velocity coherence is close to $R_{ww}$ or shorter, as expected for a free end that follows the local fluid.
+
+\begin{table}[H]\centering\small
+\caption{Coherence lengths ($e^{-1}$ level, outer units) of the filament motion and of the velocity at the tip height.}\label{tab:lengths}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{2}{c}{displacement $\rho_z$} & \multicolumn{2}{c}{tip velocity $\rho^V_z$} & \multicolumn{2}{c}{$R_{uu}$ at $y\approx h$} & \multicolumn{2}{c}{$R_{ww}$ at $y\approx h$}\\
+case & $L_x$ & $L_z$ & $L_x$ & $L_z$ & $L_x$ & $L_z$ & $L_x$ & $L_z$\\
+\midrule
+$\lambda=0.15$ ($y=0.0071$) & 0.185 & 0.035 & 0.035 & 0.025 & 0.133 & 0.020 & 0.064 & 0.023\\
+$\lambda=0.60$ ($y=0.0182$) & 0.105 & 0.045 & 0.025 & 0.015 & 0.083 & 0.025 & 0.039 & 0.031\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Conclusions of Test~1 and the evidence for them}
+\begin{enumerate}
+\item \textbf{The tips are clustered, strongly at $\lambda=0.60$ and weakly at $\lambda=0.15$.}
+Evidence: $\sigma_A$ exceeds the shuffled control by $33\%$ and $6\%$, and the control equals the bases and Poisson (Table~\ref{tab:sigma}, Fig.~\ref{fig:vor}).
+The difference is far larger than its sampling scatter: each estimate averages $10^5$--$4\times10^5$ cells, so the standard error of $\sigma_A$ is $<0.003$.
+The result holds for the top third of the filaments ($+26\%$ and $+5\%$).
+\item \textbf{The clustering is caused by coherent motion of neighbouring filaments, not by large individual excursions.}
+Evidence: the shuffled control has identical displacement statistics but no clustering, and the spanwise displacements are correlated ($\rho_z\approx0.8$--$0.9$ at the closest pairs) over 3--4 filament spacings (Fig.~\ref{fig:gmap}, \ref{fig:cuts}).
+\item \textbf{The coherent patches have the shape and size of the near-wall velocity structures: elongated streamwise, narrow spanwise.}
+The tips gather into streamwise bands (Fig.~\ref{fig:gmap}, left).
+Evidence: Table~\ref{tab:lengths} and the elongated maps of Fig.~\ref{fig:gmap}. Their extra streamwise length comes mainly from the convection of the forcing patterns past the filaments (Fig.~\ref{fig:dv}).
+Direct mechanical interaction is excluded: the virtual diameter is $D_v=0.003$, so neighbours are 8--16\,$D_v$ apart, and the model has no contact. The only coupling between filaments is through the fluid.
+\end{enumerate}
+\paragraph{What Test~1 does \emph{not} show.}
+The correlations are symmetric in cause and effect. The data are equally consistent with ``flow structures push groups of filaments together''
+and with ``groups of filaments organise the flow around them'', or with a two-way coupling. The latter is plausible, since the TKE budget shows that the IB-force work is a large source of turbulence ($14\%$ of the energy input at $\lambda=0.60$).
+Test~4 (\S\ref{sec:test4}) uses the time information to address this.
+
+%======================================================================
+\section{Test 3: vortical structures, hairpins or rollers?}\label{sec:test3}
+
+\subsection{Question and expected signatures}
+Over dense canopies with a sharp drag discontinuity at the top, an inflectional mean profile is Kelvin--Helmholtz unstable.
+This produces spanwise-coherent rollers whose streamwise spacing scales with the shear length $L_s=U(h)/U'(h)$, $\Lambda_x\approx8.1L_s$ \citep{raupach1996,ghisalberti2002}.
+Over smooth walls the near-wall region is organised by low/high-speed streaks spaced about $100\,\nu/u_\tau$ apart and by quasi-streamwise vortices.
+Further out it is organised by inclined hairpin-type vortices in packets \citep{kline1967,adrian2007}.
+Table~\ref{tab:sig} lists the statistical signature of each scenario that we test.
+
+\begin{table}[H]\centering\small
+\caption{Statistical signatures of the two scenarios.}\label{tab:sig}
+\begin{tabular}{p{4.2cm}p{5.2cm}p{5.2cm}}
+\toprule
+diagnostic & streaks / hairpins & spanwise (KH) rollers\\
+\midrule
+$R_{vv}(\Delta x,\Delta z)$ & short; elongated in $x$ ($L_z/L_x<1$) & elongated in $z$ ($L_z/L_x>1$), periodic in $x$\\
+$R_{uu}(\Delta x,\Delta z)$ & long in $x$, negative side lobes in $z$ (streaks) & short in $x$, wide in $z$\\
+$k_xE_{vv}(\lambda_x)$ peak & follows the smooth-wall trend & at $\lambda_x\approx8.1L_s$\\
+orientation of strong vortex axes & quasi-streamwise near the wall; inclined $15^\circ$--$45^\circ$ above & spanwise and prograde at $y\approx h$\\
+spanwise-vortex population vs $y$ & prograde decays smoothly from the buffer layer & a band of prograde vortices at $y\approx h$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Quantities}
+All diagnostics are computed at the same ten wall-parallel planes in all three cases, so the cases can be compared at the same absolute height (Table~\ref{tab:heights}, Appendix~\ref{app:test3}).
+
+\paragraph{Two-point correlation.}
+\begin{equation}
+R_{qq}(\Delta x,\Delta z)=\frac{\avg{q'(x,z)\,q'(x+\Delta x,z+\Delta z)}}{\avg{q'^2}},\qquad q\in\{u,v,w\},
+\end{equation}
+where $q'$ is the velocity fluctuation about the plane mean at one height. $L_x$ and $L_z$ are the separations along the axes where $R$ first falls below a level (0.3, or $e^{-1}$ in Table~\ref{tab:lengths}).
+\measures{\emph{If the velocity is high at one point, how far away is it still likely to be high?} The size and shape of the region where $R$ is large is the typical size and shape of the structures:
+streaks give a long, narrow $R_{uu}$ with negative side lobes; spanwise rollers would give an $R_{vv}$ elongated in $z$.}
+
+\paragraph{Premultiplied spectra.}
+\begin{equation}
+k_xE_{qq}(k_x),\quad k_zE_{qq}(k_z),\qquad \lambda_x=2\pi/k_x,\ \lambda_z=2\pi/k_z ,
+\end{equation}
+the energy of $q$ per logarithmic band of wavelength, normalised to unit area.
+\measures{\emph{Which wavelengths carry the energy?} The peak gives the dominant structure size. Periodic rollers would give a narrow peak at $\lambda_x\approx8.1L_s$.}
+
+\paragraph{Swirling strength and vortex-axis orientation \citep{zhou1999,chakraborty2005}.}
+Where the velocity-gradient tensor $\partial u_i/\partial x_j$ has a complex pair of eigenvalues $\lambda_{cr}\pm i\lci$, the flow swirls locally with angular frequency $\lci$ about the axis $\bm e_r$ (the real eigenvector, oriented with the vorticity). Its orientation is
+\begin{equation}
+\phi=\arcsin e_y,\qquad \psi=\operatorname{atan2}(e_z,e_x),\qquad \theta_{xy}=\operatorname{atan2}(e_y,e_x),
+\end{equation}
+the elevation above the wall, the direction in the wall plane, and the inclination in the streamwise/wall-normal plane \citep{moin1985}.
+\emph{Strong} vortices have $\lci>1.5\,\lci^{\rm rms}(y)$; their axes are classified into $30^\circ$ cones about the spanwise (prograde or retrograde), streamwise and wall-normal axes, and the rest are ``inclined''.
+\measures{\emph{Which way do the vortex cores point?} Quasi-streamwise vortices and inclined hairpin legs dominate wall turbulence; spanwise rollers would make spanwise, prograde axes dominant at the tip height.}
+
+\paragraph{Spanwise and streamwise vortex populations \citep{wu2006}.}
+The fraction of points at each height with a strong two-dimensional swirl $|\lambda^{2D}_{ci}|>1.5$ times the local RMS, in the $x$--$y$ plane (spanwise vortices, signed by $\omega_z$: prograde or retrograde) and in the $y$--$z$ plane (quasi-streamwise vortices).
+\measures{\emph{How many spanwise and streamwise vortices are there at each height?} A roller layer would appear as a band of prograde spanwise vortices at $y\approx h$.}
+
+The calculation of all four is described in Appendix~\ref{app:test3}.
+
+\subsection{Results}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\textwidth]{structures/corr_Ruu_maps.png}
+\caption{Two-point correlation of the streamwise velocity $R_{uu}(\Delta x,\Delta z)$ at $y=0.0071$ ($\approx h$ of $\lambda=0.15$, $\approx y_i$ of $\lambda=0.60$),
+$y=0.0182$ ($\approx h$ of $\lambda=0.60$) and $y=0.0498$ ($\approx2.7h$ of $\lambda=0.60$). Black line: $R=0.1$.}
+\label{fig:ruu}
+\end{figure}
+\paragraph{What Figure~\ref{fig:ruu} shows.}
+\begin{itemize}
+\item \emph{Smooth wall.} Long streamwise-elongated streaks: $L_x(R=0.3)=0.24$--$0.28$, with negative side lobes at $\Delta z\approx0.058$. This gives a streak spacing of 0.117, i.e.\ $115\,\nu/u_\tau$.
+\item \emph{$\lambda=0.15$.} The same pattern, about $30\%$ shorter ($L_x=0.16$ at $y=0.0071$). The side lobes are at $\Delta z=0.052$, a spacing of $0.104=85\,\nu/u_{\tau,\nu}$.
+\item \emph{$\lambda=0.60$.} At and below the tip, $R_{uu}$ is about three times shorter ($L_x=0.07$ against 0.24 at $y=0.0071$, and 0.11 against 0.28 at $y=0.0182$). The negative side lobes vanish inside the canopy ($R_{\min}\approx0.00$).
+\item \emph{All cases.} At $y=0.0498$ the three maps are nearly identical.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\textwidth]{structures/corr_Rvv_maps.png}
+\caption{Two-point correlation of the wall-normal velocity $R_{vv}(\Delta x,\Delta z)$ at the same heights. A spanwise roller would appear as a correlation elongated in $\Delta z$.}
+\label{fig:rvv}
+\end{figure}
+\paragraph{What Figure~\ref{fig:rvv} shows.}
+$R_{vv}$ is compact and, in all cases and at all heights, elongated in $x$ rather than in $z$.
+At the tip of $\lambda=0.60$ ($y=0.0182$): $L_z=0.014$, the same as smooth (0.016), and $L_x=0.027$ (smooth 0.069).
+The ratio $L_z/L_x$ rises from 0.23 to 0.53 only because the structures become \emph{shorter}, not wider.
+A roller field would give $L_z/L_x>1$ and an increased $L_z$; neither is observed.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\textwidth]{structures/premultiplied_spectra.png}
+\caption{Left: premultiplied streamwise spectrum of $v$ at $y=0.0071$ (solid) and $0.0182$ (dashed); dotted vertical lines mark the mixing-layer estimate $8.1L_s$ of each canopy.
+Right: premultiplied spanwise spectrum of $u$ (streak scale).}
+\label{fig:spec}
+\end{figure}
+\paragraph{What Figure~\ref{fig:spec} shows.}
+\begin{itemize}
+\item \emph{Left panel.} The $v$-spectra of the canopies have the same shape as the smooth-wall spectrum, shifted to shorter wavelengths. The peaks are at $\lambda_x=0.18$ ($\lambda=0.15$) and $0.10$ ($\lambda=0.60$) at the tips, against $0.21$--$0.33$ for the smooth wall.
+\item \emph{Mixing-layer estimate.} With $L_s=0.0064$ and $0.0261$ from the mean profiles, it predicts $8.1L_s=0.052$ for $\lambda=0.15$ (the observed peak is 3.4 times longer) and $0.212$ for $\lambda=0.60$ (the observed peak is 2 times shorter).
+The spectral peak therefore does not follow the KH scaling. Both cases also lack a narrow-band peak, which periodic rollers would produce.
+\item \emph{Right panel.} The spanwise spectrum of $u$ peaks at $\lambda_z\approx0.10H$ in all cases. At $\lambda=0.60$ the peak is lower and broader, and there is more energy at small $\lambda_z$: the streak scale survives with less energy.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{structures/swirl_orientation_fractions.png}
+\caption{Orientation of strong vortex axes ($\lci>1.5\lci^{\rm rms}$) versus height: fractions in $30^\circ$ cones about the spanwise (prograde/retrograde), streamwise and wall-normal axes; the rest is ``inclined''.}
+\label{fig:ori}
+\end{figure}
+\paragraph{What Figure~\ref{fig:ori} shows.}
+\begin{itemize}
+\item \emph{Smooth wall.} The buffer layer is dominated by quasi-streamwise vortices: their fraction peaks at 0.69 at $y^+_s\approx13$--$18$. Beyond $y^+_s\approx40$ inclined vortices take over (0.62 at $y=0.1$--$0.2$), the classic hairpin-leg/neck population.
+\item \emph{$\lambda=0.15$.} Nearly identical: a quasi-streamwise peak of 0.65 at the same height, and the same crossover.
+\item \emph{$\lambda=0.60$.} Below $2h$ the quasi-streamwise fraction is halved (0.33--0.34 against 0.58--0.69), and inclined axes dominate everywhere (0.50--0.54).
+The spanwise-prograde fraction at the tip is 0.10, against 0.05 for smooth at the same height. That is higher, but it remains a minority: spanwise rollers would have to dominate this diagnostic.
+\item \emph{All cases.} Above $y\approx0.04$ ($\approx2h$ of $\lambda=0.60$) the three cases converge.
+\end{itemize}
+\emph{Caveat:} very close to the wall ($y^+\lesssim10$) the swirling strength is contaminated by the strong mean shear (Appendix~\ref{app:test3}), so we compare cases at the same height and do not interpret absolute near-wall values.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{structures/swirl_inclination_pdf.png}
+\caption{PDF of the projected inclination $\theta_{xy}$ of strong vortex axes ($\theta$ and $\theta\pm180^\circ$ are the same line, with opposite rotation).}
+\label{fig:incl}
+\end{figure}
+\paragraph{What Figure~\ref{fig:incl} shows.}
+\begin{itemize}
+\item \emph{Close to the wall.} The axes are nearly streamwise (sharp peaks at $\theta_{xy}\approx5^\circ$ and $-175^\circ$).
+\item \emph{Further out.} At $y=0.0498$ the peaks broaden and move to $15^\circ$--$25^\circ$, reaching $35^\circ$ at $y=0.1$. These are the inclined, downstream-tilted axes of hairpin legs and necks.
+\item \emph{$\lambda=0.60$.} The near-wall peaks are lower and broader (a more random orientation) and shifted to larger angles.
+\item \emph{All cases.} At $y=0.0498$ the three PDFs almost coincide.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{structures/vortex_populations.png}
+\caption{Fraction of points occupied by strong 2-D vortices versus height. Left: spanwise vortices (swirl in the $x$--$y$ plane), prograde (solid) and retrograde (dotted). Right: quasi-streamwise vortices (swirl in the $y$--$z$ plane), both senses. Dashed vertical lines: tip heights.}
+\label{fig:pop}
+\end{figure}
+\paragraph{What Figure~\ref{fig:pop} shows.}
+\begin{itemize}
+\item \emph{Prograde spanwise vortices.} The canopies have \emph{fewer} prograde spanwise vortices than the smooth wall at every height below $y\approx0.03$: at $y=0.0071$ the fractions are 0.118 ($\lambda=0.15$) and 0.100 ($\lambda=0.60$), against 0.127. There is no peak at the tip height.
+\item \emph{Retrograde vortices.} At $\lambda=0.60$ they are more frequent inside the canopy (0.005--0.010, against $<0.004$).
+\item \emph{Quasi-streamwise vortices.} At $\lambda=0.60$ they are more frequent inside the canopy (0.08 against 0.06), and their peak moves closer to the wall.
+\item \emph{Above $y\approx0.04$.} The populations of all cases coincide.
+\end{itemize}
+A roller layer would appear as an excess band of prograde spanwise vortices at $y\approx h$, and it is absent.
+
+\subsection{Conclusions of Test~3 and the evidence for them}
+\begin{enumerate}
+\item \textbf{No dominant spanwise (KH) rollers in either canopy.}
+Evidence:
+\begin{itemize}
+\item $R_{vv}$ is not spanwise-elongated, and $L_z$ is unchanged from the smooth wall (Fig.~\ref{fig:rvv}).
+\item The $v$-spectral peak does not follow $8.1L_s$ and has no narrow band (Fig.~\ref{fig:spec}).
+\item Spanwise axes remain a minority of strong vortices (Fig.~\ref{fig:ori}).
+\item The prograde spanwise population has no peak at $h$ and is lower than for the smooth wall (Fig.~\ref{fig:pop}).
+\end{itemize}
+This agrees with the paper's finding that the inflection point is weak and low ($y^+_{i,\nu}\approx4$) and that the canopy drag is spread over 2--3$h$ rather than ending sharply at the tip.
+\item \textbf{$\lambda=0.15$: the smooth-wall near-wall cycle survives.}
+Evidence: streaks with negative spanwise lobes at a spacing of $\approx85$--$110$ wall units (Fig.~\ref{fig:ruu}); a buffer-layer peak of quasi-streamwise vortices of the same height and magnitude (Fig.~\ref{fig:ori}); nearly identical vortex populations (Fig.~\ref{fig:pop}).
+The main change is a $\approx30\%$ shortening of the streamwise coherence near the canopy.
+\item \textbf{$\lambda=0.60$: streaks are weakened and shortened, and the canopy layer is filled with shorter, more randomly oriented vortices.}
+Evidence:
+\begin{itemize}
+\item $R_{uu}$ and $R_{vv}$ are 2.5--3 times shorter in $x$, and the spanwise lobes of $R_{uu}$ are lost inside the canopy (Fig.~\ref{fig:ruu}, \ref{fig:rvv}).
+\item The streak-scale peak of $k_zE_{uu}$ is lower (Fig.~\ref{fig:spec}).
+\item The quasi-streamwise fraction of strong vortices is halved and inclined/random orientations dominate (Fig.~\ref{fig:ori}, \ref{fig:incl}).
+\item There are more retrograde and more 2-D quasi-streamwise vortices (Fig.~\ref{fig:pop}).
+\end{itemize}
+A plausible source of these small, randomly oriented vortices is the filament wakes. This is consistent with the large IB-force work in the TKE budget, but it is \emph{not} tested here.
+\item \textbf{Above about $2h$ the three flows are statistically alike, with inclined, streamwise-elongated structures.}
+Evidence: identical $R_{uu}$ at $y=0.0498$, converging orientation fractions, the same $15^\circ$--$35^\circ$ inclination peaks, and identical vortex populations.
+This is the outer-layer similarity of rough-wall flows, and the statistics are those expected of hairpin packets.
+\end{enumerate}
+\paragraph{Caveats and limitations.}
+\begin{itemize}
+\item Statistics averaged over planes and time cannot exclude \emph{intermittent} rollers that occupy a small fraction of space and time.
+\item The orientation statistics are consistent with hairpins but do not prove their shape. A conditional average, i.e.\ linear stochastic estimation on strong prograde vortices or on Q2 events, would be needed to show the full eddy.
+\item Near the wall ($y^+\lesssim10$) the swirling strength is contaminated by the mean shear, so only differences between cases at the same height are interpreted there.
+\item The $1.5\,\lci^{\rm rms}$ threshold and the $30^\circ$ cones are conventional; the trends between cases do not depend on them.
+\item The filaments are unresolved (virtual diameter $D_v=2\Delta$). Individual filament wakes are not resolved; only their averaged effect is represented.
+\end{itemize}
+
+%======================================================================
+\section{Test 4: time-lagged causality}\label{sec:test4}
+
+\subsection{Question and logic of the test}
+Tests~1 and~3 show \emph{that} the filament motion is coherent and shaped like the flow structures, but correlations at one instant are symmetric in cause and effect.
+Time adds a direction: a cause precedes its effect. We therefore correlate the fluid velocity at fixed points around each filament with the filament's tip response at a later or earlier time.
+\begin{itemize}
+\item If the flow drives the filament with a response time $\tau_r$, the response correlates best with the flow \emph{earlier} by $\tau_r$: a peak at positive lag.
+\item If the filament drives the flow (for example by shedding a disturbance), the fluid correlates best with the \emph{earlier} filament motion: a peak at negative lag, and stronger correlation downstream of the filament than upstream, because its disturbance is carried downstream.
+\item Under convection the whole picture moves at the structure speed $U_c$. The probe-by-probe peak lag then lies on a ridge $\tau^\ast(\Delta x)=\tau_r-\Delta x/U_c$, so the intercept $\tau_r$ of the ridge, not the lag at a single probe, is the response delay.
+\end{itemize}
+A second, independent test is the \emph{convection velocity of the filament patterns}. Patterns imposed by passing flow structures must travel at the structures' speed.
+Patterns produced by the filaments themselves (elastic waves, or neighbour-to-neighbour interaction through the fluid) have no reason to.
+The analysis uses the \code{run_viz} records: 100 snapshots, $\Delta t=0.005$ ($\Delta t^+=0.28$ and $0.61$), length $T=0.5$ ($T^+=28$ and $61$).
+\emph{Note (§\ref{sec:motion}):} the tip velocity used below describes the free end of the filament, which whips; the tip displacement and height describe the upper part as a whole.
+
+\subsection{Quantities}
+\paragraph{Lag correlation.}
+\begin{equation}
+C_{qr}(\Delta x,\tau)=\big\langle\, \hat q_j(\Delta x,t)\ \hat r_j(t+\tau)\,\big\rangle_{j,t},\qquad |\tau|\le 0.15 ,
+\end{equation}
+where $\hat q_j(\Delta x,t)$ is fluid velocity component $q$ at a probe attached to filament $j$, at streamwise offset $\Delta x$ from the mean tip position and height $0.5h$, $h$ or $2h$;
+$\hat r_j$ is a response of the same filament (tip velocity $V_x,V_y,V_z$, tip displacement or tip height $d_y$); both are normalised fluctuations; the average runs over filaments and times. The peak lag is $\tau^\ast$.
+\measures{\emph{Does the filament respond to the flow, or does the flow respond to the filament?} A peak at $\tau^\ast>0$ means that the filament repeats what the fluid did $\tau^\ast$ earlier (the flow leads); $\tau^\ast<0$ means that the fluid follows the filament.}
+
+\paragraph{Ridge intercept.}
+\begin{equation}
+\tau^\ast(\Delta x)=\tau_r-\Delta x/U ,
+\end{equation}
+fitted to the peak lags of the probes at $|\Delta x|\le0.045$.
+\measures{Convection makes the lag depend on where the probe is; the intercept $\tau_r$ is the delay of the response at the filament itself.}
+
+\paragraph{Convection velocities.}
+$U_c$ is the speed at which a pattern travels: for the flow, from the space--time correlation between probes at different $\Delta x$; for the filaments, from the space--time correlation of the tip motion of filament pairs aligned in the streamwise direction.
+\measures{\emph{How fast do the patterns move downstream?} Patterns imposed by passing flow structures travel at the structures' speed; patterns generated by the filaments have no reason to.}
+
+The probe layout, the peak refinement, the jackknife uncertainty and the pair selection are described in Appendix~\ref{app:test4}.
+
+\subsection{Results}
+
+\begin{table}[H]\centering\small
+\caption{How closely the tip follows the fluid: correlation between the fluid velocity at the instantaneous tip position and the tip velocity, per component.}\label{tab:follow}
+\begin{tabular}{lccc}
+\toprule
+case & streamwise ($u$, $V_x$) & wall-normal ($v$, $V_y$) & spanwise ($w$, $V_z$)\\
+\midrule
+$\lambda=0.15$ & 0.59 & 0.97 & 0.99\\
+$\lambda=0.60$ & 0.86 & 0.97 & 0.98\\
+\bottomrule
+\end{tabular}
+\end{table}
+\paragraph{What Table~\ref{tab:follow} shows.}
+In the two cross-stream directions the tip moves with the surrounding fluid almost exactly, like a passive marker.
+In the streamwise direction it does not, especially at $\lambda=0.15$: a tethered, inextensible filament cannot follow streamwise velocity fluctuations, so it slips relative to the fluid and exerts a fluctuating drag.
+This describes the free end; the body of the filament moves more slowly and more smoothly (§\ref{sec:motion}).
+The fluid at the tip lags the tip velocity by $0.8\,\Delta t$ in all components. This sub-snapshot offset is a property of the coupled immersed-boundary step and is not interpreted further.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{causality/lag_correlation_tip_velocity.png}
+\caption{Lag correlation $C(\tau)$ between the fluid velocity at the probe above the mean tip position ($\Delta x=0$) and the tip velocity, per component. Top row: probe at $h$; bottom row: probe at $2h$. Lags in viscous units of the total $u_\tau$. Dots mark the peaks.}
+\label{fig:lag}
+\end{figure}
+\paragraph{What Figure~\ref{fig:lag} shows.}
+\begin{itemize}
+\item \emph{Spanwise} (green) is the strongest coupling: peak $C=0.47$ and $0.34$ at $h$, $0.42$ and $0.26$ at $2h$ ($\lambda=0.15$, $0.60$).
+\item \emph{Wall-normal} (orange) is weaker, with peaks of 0.12--0.19.
+\item \emph{Streamwise} (blue) is weak, below 0.1, with no clear peak inside the lag window. This is consistent with the streamwise slip of Table~\ref{tab:follow}.
+\item \emph{The peaks sit close to zero lag.} Table~\ref{tab:lags} gives the values with their jackknife errors.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{Peak lag at $\Delta x=0$ (outer units, $H/U_b$; in parentheses viscous units) with jackknife error, and ridge intercept $\tau_r$. Positive: the tip follows the flow.}\label{tab:lags}
+\begin{tabular}{llcccc}
+\toprule
+case & pair & probe & peak lag & $\tau_r$ (ridge) & peak $C$\\
+\midrule
+$\lambda=0.15$ & $V_z$--$w$ & $h$ & $-0.037\pm0.005$ ($-2.1$) & $-0.038$ & 0.47\\
+ & $V_z$--$w$ & $2h$ & $\phantom{+}0.000\pm0.004$ ($\phantom{+}0.0$) & $+0.003$ & 0.42\\
+ & $V_y$--$v$ & $2h$ & $-0.020\pm0.005$ ($-1.1$) & $-0.017$ & 0.16\\
+ & $d_y$--$u$ & $2h$ & $+0.002\pm0.005$ ($+0.1$) & $+0.014$ & $-0.19$\\
+\midrule
+$\lambda=0.60$ & $V_z$--$w$ & $h$ & $-0.028\pm0.003$ ($-3.4$) & $-0.030$ & 0.34\\
+ & $V_z$--$w$ & $2h$ & $+0.032\pm0.004$ ($+3.9$) & $+0.033$ & 0.26\\
+ & $V_y$--$v$ & $2h$ & $-0.021\pm0.002$ ($-2.6$) & $-0.024$ & 0.12\\
+ & $d_y$--$u$ & $2h$ & $+0.060\pm0.008$ ($+7.3$) & $+0.059$ & $-0.24$\\
+\bottomrule
+\end{tabular}
+\end{table}
+\paragraph{What Table~\ref{tab:lags} shows.}
+\begin{itemize}
+\item All lags of the tip velocity are within $\pm4$ viscous time units of zero.
+For comparison, a structure of streamwise length 0.1--0.2 travelling at $U_c\approx0.45$ takes 0.2--0.45 outer units, i.e.\ $\tau^+\approx11$--$25$ ($\lambda=0.15$) and 27--55 ($\lambda=0.60$), to pass a filament.
+The tip velocity is therefore essentially \emph{synchronous} with the overlying flow.
+\item The sign of the small lag changes with the probe height and the component. At $h$ the tip slightly \emph{precedes} the probe; at $2h$ it is synchronous ($\lambda=0.15$) or slightly behind ($\lambda=0.60$, $+0.033\pm0.004$).
+The negative values at the low probes fit the shape of the filaments: their upper part is nearly horizontal and extends upstream of the tip, and §\ref{sec:motion} shows that movements of the lower points reach the tip later (Fig.~\ref{fig:lags}).
+The zero-lag point of the $V_z$--$w$ ridge at $h$ is $0.016\,H$ upstream of the mean tip, a point that lies on the filament.
+\item The tip height is anticorrelated with the streamwise velocity at $2h$ ($C=-0.19$ and $-0.24$): a high-speed region (sweep) above the canopy lowers the tips, and a low-speed region raises them.
+At $\lambda=0.60$ the tip height responds $\tau^+\approx7$ later than the flow above it.
+\item Displacements lag velocities: the spanwise displacement peaks 0.05--0.15 later than $w$ ($\tau^+\approx5$--$12$) at every probe height.
+This is expected for any quantity that accumulates velocity over time and does not, on its own, say which side is the cause.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{causality/spacetime_flow_filament.png}
+\caption{Space--time correlation $C(\Delta x,\tau)$ between the fluid at probes $2h$ above the mean tip position, offset by $\Delta x$, and the tip velocity. Top: spanwise; bottom: wall-normal.
+Black dots: peak lag per probe; dashed line: ridge fit $\tau=\tau_r-\Delta x/U_c$ with $U_c$ of the flow; dotted line: the same with $\tau_r=0$.}
+\label{fig:st}
+\end{figure}
+\paragraph{What Figure~\ref{fig:st} shows.}
+The correlation is a single tilted ridge: a probe upstream ($\Delta x<0$) correlates with the tip at a later time, and a probe downstream at an earlier time.
+The slope of the ridge matches the convection velocity of the flow measured independently from the probes, so the filament sees the same convected structures as the probes.
+The ridge passes close to the origin ($|\tau_r|\le0.033$), which is the zero-delay result of Table~\ref{tab:lags}.
+At $2h$ the peak correlation is nearly the same upstream and downstream (Table~\ref{tab:asym}). A disturbance generated by the filament and carried downstream would make the downstream side stronger, and this is not seen.
+At the lower probes the upstream side is stronger. Those probes lie close to the filament's own upper segment, where the immersed-boundary force makes the fluid move with the filament, so they are not used for this argument.
+
+\begin{table}[H]\centering\small
+\caption{Peak $|C|$ of tip $V_z$ against fluid $w$, upstream / downstream of the mean tip position.}\label{tab:asym}
+\begin{tabular}{llccc}
+\toprule
+case & probe height & $|\Delta x|=0.015$ & $0.030$ & $0.045$\\
+\midrule
+$\lambda=0.15$ & $0.5h$ & 0.47 / 0.40 & 0.49 / 0.36 & 0.50 / 0.34\\
+ & $2h$ & 0.42 / 0.40 & 0.41 / 0.39 & 0.40 / 0.38\\
+$\lambda=0.60$ & $0.5h$ & 0.34 / 0.30 & 0.35 / 0.27 & 0.36 / 0.21\\
+ & $2h$ & 0.26 / 0.26 & 0.25 / 0.25 & 0.24 / 0.24\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{causality/spacetime_filament_filament.png}
+\caption{Space--time correlation of the spanwise tip velocity of filament pairs aligned in the streamwise direction, versus base separation $\Delta x$ and lag.
+Dashed: fitted pattern convection velocity; dash-dotted: convection velocity of the fluid $w$ at $h$; dotted: mean velocity $U(h)$ at the tip height.}
+\label{fig:ff}
+\end{figure}
+\paragraph{What Figure~\ref{fig:ff} shows.}
+The motion of a filament reappears in the filament behind it after a delay proportional to their separation: the displacement patterns travel downstream.
+Their speed is compared with the flow in Table~\ref{tab:uc}.
+
+\begin{table}[H]\centering\small
+\caption{Convection velocities ($U_b$ units).}\label{tab:uc}
+\begin{tabular}{lcccc}
+\toprule
+case & filament patterns ($V_z$, $d_y$, $V_y$) & flow at $0.5h$ ($u$, $w$) & flow at $h$ ($u$, $w$) & mean $U(h)$\\
+\midrule
+$\lambda=0.15$ & 0.40, 0.44, 0.43 & 0.45, 0.45 & 0.49, 0.47 & 0.21\\
+$\lambda=0.60$ & 0.39, 0.36, 0.39 & 0.44, 0.40 & 0.47, 0.43 & 0.33\\
+\bottomrule
+\end{tabular}
+\end{table}
+\paragraph{What Table~\ref{tab:uc} shows.}
+The filament patterns travel at 0.36--0.44\,$U_b$. That is close to the convection velocity of the velocity structures in the canopy layer (0.40--0.49) and far above the mean velocity at the tip height:
+1.9--2.1 times $U(h)$ for $\lambda=0.15$ and 1.1--1.2 times for $\lambda=0.60$.
+A filament anchored in slow fluid cannot by itself generate patterns that move twice as fast as the fluid around it. Passing structures that are carried by the faster flow above, and that push the filaments as they pass, can.
+The tip-height pattern ($d_y$), which describes the upper part of the filament as a whole, travels at the same speed as the tip-velocity patterns.
+
+\subsection{Conclusions of Test~4 and the evidence for them}
+\begin{enumerate}
+\item \textbf{The free ends of the filaments are slaved to the fluid in the cross-stream directions.}
+Evidence: correlation 0.97--0.99 between the tip velocity and the fluid at the tip in the wall-normal and spanwise directions (Table~\ref{tab:follow}).
+The rest of the filament moves more slowly and smoothly (§\ref{sec:motion}).
+\item \textbf{There is no response delay that this data can resolve, so the lead--lag test alone is inconclusive about direction.}
+Evidence: all tip-velocity lags are within $\pm4$ viscous units of zero, which is 3--14 times shorter than the passage time of a structure (Table~\ref{tab:lags}).
+Small leads and lags of either sign appear, depending on probe height and component; they are compatible with the reclined shape of the filament and the base-to-tip propagation of §\ref{sec:motion}.
+\item \textbf{The flow organises the filament motion, and therefore the clustering of Test~1.}
+Evidence:
+\begin{itemize}
+\item the filament patterns, including the tip height, travel at the convection velocity of the flow structures, up to twice the local mean velocity (Table~\ref{tab:uc}, Fig.~\ref{fig:ff});
+\item the ridge of the flow--filament space--time correlation has the slope of the flow's convection (Fig.~\ref{fig:st});
+\item above the canopy there is no downstream excess of correlation that the filament's own disturbance would cause (Table~\ref{tab:asym});
+\item sweeps above the canopy lower the tips (Table~\ref{tab:lags}, $d_y$--$u$).
+\end{itemize}
+\item \textbf{The filaments act back on the flow mainly through the streamwise drag.}
+Evidence: the streamwise direction is the only one in which the tip does not follow the fluid (Table~\ref{tab:follow}), and the streamwise slip is where the immersed-boundary force, and hence the drag, comes from.
+This fits the weaker and shorter streaks at $\lambda=0.60$ (Test~3) and the IB-force work in the TKE budget, but that link is an interpretation, not a result of this test.
+\end{enumerate}
+\paragraph{Caveats and limitations.}
+\begin{itemize}
+\item The records are short ($T^+=28$ and 61). They resolve lags of a few viscous units, but not low-frequency filament dynamics or the lifetime of streaks. A record of $T^+\gtrsim300$ would be needed to measure a response delay below the present resolution, or to rule one out.
+\item The conclusions rest on correlations and kinematics (convection speed, symmetry), not on a direct lead--lag; they are strong evidence, not proof.
+\item The probes at $0.5h$ and $h$ sit close to filaments, where the immersed-boundary force makes the fluid follow them. Only the $2h$ probes are free of this.
+\item The tip-velocity results describe the free end (§\ref{sec:motion}); repeating them with the mean velocity of the top third would describe the upper part of the filament as a whole.
+\end{itemize}
+
+%======================================================================
+\section{Recommended next steps}\label{sec:next}
+\begin{enumerate}
+\item \textbf{A longer time-resolved record.}
+A \code{run_viz} segment of $T^+\gtrsim300$ (about $T\approx2.5$--$5\,H/U_b$ at the present output interval) would allow the response delay of Test~4 to be measured or bounded, and would give access to streak lifetimes.
+\item \textbf{Test~4 with the top-third velocity.} Repeat the lag correlations with the mean velocity of the top third of each filament instead of the free end.
+\item \textbf{Test~2, conditional statistics.}
+Average the tip height, tip lean and Voronoi cell area conditioned on the local $u'$ sign (high/low-speed streak) and quadrant at the tip.
+This directly checks whether the tip clusters sit in low-speed streaks or in sweep regions.
+\item \textbf{Conditional eddies.}
+Linear stochastic estimation of the velocity field around strong prograde vortices at $y\approx h$, to show the shape of the typical eddy (hairpin or roller) in each case.
+\end{enumerate}
+
+%======================================================================
+\section{Reproducibility}
+\sloppy
+All code is in \code{/p/app/projects/balarasgroup/Research/Code/}\linebreak\code{POST_PROCESSING/FILAMENTS_RELATED}.
+\begin{itemize}
+\item Filament motion (§\ref{sec:motion}): \code{scripts/filament_motion.py} (Slurm \code{jobs/filament_motion.slurm}, 1 node, 2 min; \code{run/} statistics, then \code{run_viz} lags). Figures: \code{scripts/plot_filament_motion.py}. Mean shape: \code{scripts/filament_shape.py}.
+\item Test~1: \code{scripts/filament_clustering.py} (MPI over snapshot files; Slurm \code{jobs/filament_clustering.slurm}; option \code{--point top3} for the top third). Space--time tip-velocity correlation: \code{scripts/coherence_spacetime.py}. Figures: \code{scripts/plot_clustering.py}, method figures \code{scripts/plot_clustering_method.py}.
+\item Test~3: \code{scripts/structures_pass.py} (Slurm \code{jobs/structures_pass.slurm}, 4 nodes $\times$ 64 ranks, 7 min). Correlations, spectra, orientation and figures: \code{scripts/structures_post.py}.
+\item Test~4: \code{scripts/causality_pass.py} (Slurm \code{jobs/causality_pass.slurm}, 2 nodes $\times$ 50 ranks, 2 min; time series of tips and probes). Correlations and figures: \code{scripts/causality_post.py} (20 s).
+\item Shared operators: \code{lib/eddy.py}, validated by \code{scripts/test_lib.py}.
+\item Reduced data: \code{gridA1/POSTPRO/DATA/<topic>/} and figures \code{gridA1/POSTPRO/FIGURES/<topic>/}, with topics \code{filament_motion}, \code{filament_clustering}, \code{structures} and \code{causality}.
+\end{itemize}
+\fussy
+
+%======================================================================
+\appendix
+\section{Common numerics}\label{app:numerics}
+
+\paragraph{Staggered-grid operators.}
+Velocities are stored on cell faces ($u$ on $y$-faces, $v$ on $z$-faces, $w$ on $x$-faces in paper axes) and are interpolated to cell centres
+by two-point averages. The centres are the midpoints of the faces, so this is exact linear interpolation even in the stretched wall-normal direction.
+The nine velocity gradients at the cell centres use the stencil of the Eddy post-processor (\code{stats.f}):
+compact differences for the normal derivatives, e.g.\ $\partial v/\partial y|_i=(v_{i+1/2}-v_{i-1/2})/(y_{i+1/2}-y_{i-1/2})$,
+and centred differences of cell-centre values for the cross derivatives, e.g.\ $\partial u/\partial y|_i=(u^c_{i+1}-u^c_{i-1})/(y^c_{i+1}-y^c_{i-1})$.
+Ghost cells hold the exact boundary values (verified in the files): no-slip at the wall, symmetry at $y=H$, periodicity in $x$ and $z$.
+\emph{Validation:} the vorticity and $Q$ computed with these operators reproduce the fields stored by the solver (\code{ox, oy, oz, Qcrit})
+with maximum relative error $\le 9\times10^{-5}$ (float32 rounding), and the discrete divergence is $10^{-6}$ of the velocity gradients.
+These operators are used for smooth quantities (vortex identification, correlations); they are not used for squared-gradient quantities such as the dissipation.
+
+\paragraph{Parallel processing.}
+Each test is one MPI job on the \code{general} partition (Python~3.6, mpi4py with Open~MPI~4.1.7, serial h5py with one file per rank).
+Work is distributed over snapshots. Within a snapshot, contiguous $z$-slabs (streamwise in paper axes) are read with a two-plane periodic halo.
+Test~3 read the 418 snapshots (1.25\,TB) in 7~minutes on 4~nodes.
+
+%----------------------------------------------------------------------
+\section{Filament motion: calculation}\label{app:motion}
+\begin{enumerate}
+\item \emph{Data.} Each filament file holds the positions and velocities of the 100 markers of every filament, stored filament by filament from base ($k=0$) to tip ($k=99$); the arc length of marker $k$ is $s=k\,\Delta s$ with $\Delta s=L/99=0.00126$.
+Positions are taken relative to the base, $\bm X_j(s_k)=\bm x_{j,k}-\bm x_{j,0}$, and converted to paper axes.
+\item \emph{Moments.} For every snapshot (MPI over files) we accumulate the sums of $\bm X$ and of all products $X_a(s_k)X_b(s_l)$ (a $300\times300$ matrix), and the same for the velocities, separately for even and odd snapshots.
+From them follow the mean shape $\overline{\bm X}(s)$ and the covariance $C_{ab}(s_k,s_l)=\avg{X_aX_b}-\overline{X}_a\overline{X}_b$, i.e.\ the deflection statistics without storing the deflections.
+\item \emph{Amplitude and tip correlation.} $\sigma_a(s)$ is the square root of the diagonal of $C_{aa}$, and $R_a(s)=C_{aa}(s,L)/(\sigma_a(s)\sigma_a(L))$ is its last column normalised.
+$\overline{R^2_a}$ is the mean of $R_a^2$ over the markers with $s\ge2L/3$ ($k=66$--99).
+\item \emph{POD.} The eigenvalues $\mu_n$ and eigenvectors $\phi_n$ of the covariance matrix (all three components together, $300\times300$, and the spanwise component alone, $100\times100$) give the energies and mode shapes. Because the markers are equally spaced, the discrete eigenproblem is the integral equation of §\ref{sec:motion} with uniform weights.
+The first mode is compared with a straight line (rigid rotation about the base) and with the first bending mode of a clamped cantilever.
+\item \emph{Bending.} For every filament and snapshot, the unit tangents $\bm t_k$ of the 99 segments give the turning angle $\theta_k$ at each interior marker, accumulated in histograms of $0.25^\circ$ bins per marker (medians and percentiles are therefore resolved to $0.25^\circ$).
+The signed bending about the wall-normal axis (spanwise bending) and about the spanwise axis (wall-normal bending) is the corresponding component of $\bm t_k\times\bm t_{k+1}$.
+Inflections are counted as sign changes of the signed bending in the upper half of the filament ($s\ge L/2$), keeping only bends larger than a threshold ($0.5^\circ$ or $2^\circ$) so that round-off does not count.
+The base-joint share is $\theta_0/\sum_k\theta_k$ per filament, averaged.
+\item \emph{Propagation (time-resolved).} From the 100 \code{run_viz} snapshots, the deflections at $s/L=0.33$, 0.51, 0.67, 0.75, 0.90 and 1 are taken as fluctuations about the mean shape and about each filament's own time mean.
+$C_a(s,\tau)$ is averaged over all filaments and all time pairs at lag $\tau$ ($|\tau|\le0.1$), and its peak is refined by a parabola through the three highest points.
+The distance in Fig.~\ref{fig:lags} is the streamwise distance from the point to the tip along the mean shape.
+\item \emph{Top-third version of Test~1.} In \code{filament_clustering.py} the tip position and velocity are replaced by the averages over the markers $k\ge66$ (option \code{--point top3}); everything else is unchanged, including the shuffles.
+\end{enumerate}
+\emph{Checks.} $R_a(L)=1$ exactly; the POD energies sum to the total variance; the even and odd halves agree; the mean shape and tip RMS agree with the independent mean-shape analysis (\code{filament_shape.py}; paper Table~1); the default Test~1 output is reproduced bit for bit after the change.
+
+%----------------------------------------------------------------------
+\section{Test 1: calculation}\label{app:test1}
+
+\subsection{Shuffled control}\label{app:shuffle}
+In every snapshot the simulation gives one list of $N_f$ tip displacements, one per filament. The control uses exactly the same list, but attaches each displacement to a different filament.
+\begin{itemize}
+\item \emph{Kept:} every statistic computed from the displacements one filament at a time. The probability distribution of the displacement, its mean (the streamwise lean, $0.116H$ for $\lambda=0.60$), its RMS, its skewness and the joint distribution of $d_x$ and $d_z$ are identical, because exactly the same numbers are present; only their owners change.
+Figure~\ref{fig:shuffle}(c) shows this common set. In particular the control tips are displaced as far, and as widely spread, as the real ones. The base layout is also kept.
+\item \emph{Destroyed:} the link between a displacement and \emph{where} it occurs. In the flow, neighbouring filaments tend to be displaced alike (the coherence measured by $\rho_a$). In the control, two neighbouring bases receive the displacements of two filaments chosen at random, which are almost always far apart in the domain (typically a distance of order $L_x$), so their displacements are unrelated.
+\end{itemize}
+Handing the displacement of filament $k$ to filament $j$ is legitimate because all filaments are identical and the flow is statistically homogeneous in $x$ and $z$, so any filament's displacement is a valid sample for any other.
+
+\emph{The permutation.} $\pi$ is a one-to-one reordering of the labels $1,\dots,N_f$ that assigns to every filament $j$ another filament $\pi(j)$, such that every displacement is used exactly once.
+For example, with five filaments, $\pi=(3,5,1,2,4)$ means that filament~1 receives the displacement of filament~3, filament~2 that of filament~5, filament~3 that of filament~1, and so on.
+The permutation is drawn at random (\code{numpy.random.permutation}), and a new, independent one is drawn for every snapshot, so the averages over the 125 and 93 snapshots also average over as many different shuffles.
+Because the mean displacement $\overline{\bm d}$ is common to all filaments, the construction can also be written $\bm p^{\,s}_j=\bm b_j+\overline{\bm d}+\bm d'_{\pi(j)}$: the shuffle exchanges only the fluctuations $\bm d'$ about the common lean.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{filament_clustering/method_shuffle.png}
+\caption{Construction of the shuffled control, one snapshot of $\lambda=0.60$ (window $0.5H\times0.25H$).
+(a) Real tips (blue dots) and bases (open grey circles); thin grey lines join each base to its tip.
+The black arrows are the displacements of three filaments, from their bases (black squares).
+(b) Shuffled control: the same bases, each with the displacement of a randomly chosen other filament. The three black arrows now start from the same three bases but carry borrowed displacements.
+(c) All $N_f$ displacement vectors of this snapshot. This set is the same in (a) and (b); only its assignment to bases differs.
+Black circles: the three original displacements of (a); orange squares: the three borrowed displacements of (b).
+The real tips in (a) gather into streamwise bands (e.g.\ near $z\approx0.30$ and $0.38$); the shuffled tips in (b) do not.}
+\label{fig:shuffle}
+\end{figure}
+
+\emph{Shuffled control versus Poisson reference.} The two references answer different questions.
+\emph{Poisson} points are $N_f$ points placed independently and uniformly at random in the box; they define complete spatial randomness (20 realisations are averaged).
+The \emph{shuffled control} uses the real bases and the real displacements, with only the spatial coherence removed, so it is the correct null hypothesis for ``is the tip clustering caused by coherent displacements?''.
+Here the two coincide (Table~\ref{tab:sigma}) because the bases are themselves random ($\sigma_A=0.526$ and $0.538$ against $0.533$ and $0.527$), and adding unrelated displacements to a random layout keeps it random.
+They would differ for a non-random base layout: if the bases were on a regular lattice ($\sigma_A=0$), the shuffled tips would keep part of the lattice regularity, while Poisson points would not.
+
+\subsection{Voronoi cells}
+The Voronoi cell of tip $j$ is
+\begin{equation}
+V_j=\big\{\bm x:\ |\bm x-\bm p_j|\le|\bm x-\bm p_k|\ \text{for all } k\big\},\qquad A_j=\text{area}(V_j),
+\end{equation}
+with distances measured periodically.
+The cells are \emph{not} rectangles and the plane is \emph{not} divided by a fixed grid: each cell is a convex polygon whose edges are the perpendicular bisectors between tip $j$ and its nearest neighbours, so the cells adapt to the points themselves.
+They cover the plane without gaps or overlaps, so $\sum_j A_j=L_xL_z$. A tip with close neighbours has a small cell, and an isolated tip a large one.
+Since each cell contains exactly one tip, the local number density at tip $j$ is $n_j=1/A_j$, measured at a resolution set by the points themselves rather than by a chosen bin size.
+
+\emph{Periodicity.} A tip close to the edge of the box has neighbours on the other side of the periodic boundary, and its cell must be bounded by them.
+We therefore place nine copies of the tips, shifted by $(iL_x,kL_z)$ with $i,k\in\{-1,0,1\}$, compute the Voronoi diagram of all $9N_f$ points (\code{scipy.spatial.Voronoi}), and keep only the cells of the central, unshifted copy (Fig.~\ref{fig:voronoi}a).
+A cell may extend outside the box; the part outside is, by periodicity, the region just inside the opposite edge, so its area is counted exactly once.
+The check is that the areas add up to the box area, $\sum_jA_j=L_xL_z$: we checked it to $10^{-10}$ for the tips and bases of the first and last snapshot of each canopy, and it is 3.0000 in the toy example of Fig.~\ref{fig:voronoi}a.
+One layer of copies is enough because the cells (size $\sim\ell_f$) are much smaller than the box. Each cell's area is computed with the shoelace formula after sorting its vertices by angle.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{filament_clustering/method_voronoi.png}
+\caption{Voronoi cells.
+(a) Toy example with 24 random points in the $3\times1$ periodic box (black rectangle). Grey dots: the eight shifted copies (dashed boxes).
+The blue polygons are the cells of the 24 original points, computed from all $9\times24$ points; they add up to the box area exactly.
+The orange cell belongs to a point next to $x=0$; it is bounded by copies of points near $x=3$ and extends past the boundary.
+(b, c) Cells of the real and shuffled tips of the same $\lambda=0.60$ snapshot and window as Fig.~\ref{fig:shuffle}, coloured by $\log_{10}(A_j/\bar A)$: red cells are crowded, blue cells are voids.
+The real tips show streamwise-elongated groups of small cells next to large voids; the shuffled tips are more uniformly mixed.}
+\label{fig:voronoi}
+\end{figure}
+
+\subsection{Pair correlation}
+$g$ is built in four steps (Fig.~\ref{fig:pair}).
+\begin{enumerate}
+\item In one snapshot, form the separation vector $\bm s_{ij}=\bm p_j-\bm p_i$ for every ordered pair of tips $(i,j)$, $i\ne j$, using the periodic minimum image (each component wrapped into $[-L/2,L/2)$).
+\item Count the vectors in a grid of square bins of side $\delta$ covering $|\Delta x|,|\Delta z|\le0.15$: $H_t(\Delta x,\Delta z)$ is the number of ordered pairs whose separation falls in the bin centred at $(\Delta x,\Delta z)$ in snapshot $t$.
+\item Average over the snapshots: $\langle H\rangle=\frac{1}{N_t}\sum_{t=1}^{N_t}H_t$.
+\item Divide by the count expected for random points. Each of the $N_f$ tips has on average $n\delta^2$ other tips in any bin of area $\delta^2$, so a random layout gives $N_f\,n\,\delta^2$ ordered pairs per bin (exactly $N_f(N_f-1)\delta^2/(L_xL_z)$; the difference is a factor $1-1/N_f$).
+\end{enumerate}
+Pairs are found with a periodic k-d tree (\code{scipy.spatial.cKDTree}).
+Because the base layout is fixed and the $\lambda=0.15$ tips move little, $g$ of the tips inherits the sampling noise of that one fixed random base pattern; the control has the same base pattern, so the ratio $g_{\rm tip}/g_{\rm shuffled}$ cancels it.
+
+\emph{Choice of the bin size $\delta=0.005$.} This value was chosen, not derived; it is a compromise between resolution and statistical noise.
+\begin{itemize}
+\item \emph{Resolution:} $\delta=1.6\,D_v$, or 3.2 grid cells, which gives 10 ($\lambda=0.15$) and 5 ($\lambda=0.60$) bins across the mean spacing $\ell_f$. The narrow spanwise band of excess pairs ($|\Delta z|\lesssim0.01$) spans about four bins.
+\item \emph{Noise:} a random layout puts $N_f n\delta^2=11$ ($\lambda=0.15$) and 178 ($\lambda=0.60$) pairs in each bin per snapshot, or $1.4\times10^3$ and $1.7\times10^4$ over all snapshots.
+For independent samples this is a relative counting error of 2.7\% and 0.8\%, far below the 40--70\% excess measured. For $\lambda=0.15$ the real error is larger because its tips move little, so successive snapshots are not independent layouts.
+\item Halving $\delta$ would give four times fewer pairs per bin, i.e.\ twice the relative error. Doubling it would smear the narrow spanwise band.
+We did not repeat the analysis with other bin sizes; the features discussed extend over several bins.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{filament_clustering/method_pair_correlation.png}
+\caption{Construction of $g$ for $\lambda=0.60$.
+(a) One reference tip (star) and the separation vectors to all tips within $\pm0.05$, on the grid of $\delta\times\delta$ bins. The orange bin, for example, receives one count from the nearest neighbour.
+(b) Step~2 for all tips of one snapshot: the number of ordered pairs per bin. A random layout would give about 178 per bin everywhere; here the bins near $\Delta z=0$ hold up to 300.
+(c) Step~4: $\langle H\rangle$ averaged over the 93 snapshots and divided by $N_f n\delta^2$, which gives $g_{\rm tip}$.}
+\label{fig:pair}
+\end{figure}
+
+\subsection{Coherence of the motion}\label{app:coh}
+The base pairs are listed once, since the bases are fixed, and the products are accumulated over all snapshots. Bins are $0.01\times0.01$ and pairs with separation up to $0.4$ are included.
+Each pair is counted at $\pm(\Delta x,\Delta z)$, so the map is symmetric. Figure~\ref{fig:coh_method} shows the construction for the spanwise displacement of $\lambda=0.60$.
+\begin{enumerate}
+\item \emph{One number per filament} (panel a). In each snapshot every filament $j$ is reduced to its spanwise tip displacement fluctuation $d'_{z,j}$, and that number is attached to its \emph{base} $\bm b_j$, which never moves.
+The map is therefore a field of values sitting on the fixed base pattern. Patches of the same colour, i.e.\ neighbouring filaments bent the same way, are what ``coherent motion'' means.
+In the window shown, a band of filaments around $z\approx0.35$--$0.43$ is bent to $-z$ (blue) while the filaments above and below are bent to $+z$ (red), and each patch is longer in $x$ than in $z$.
+\item \emph{Products of pairs} (panel b). Take one filament $i$ as reference and form, for every neighbour $j$, the product $d'_{z,i}\,d'_{z,j}$, placed at the separation of the two bases $\bm b_j-\bm b_i$.
+The product is positive when both filaments are bent the same way and negative when they are bent in opposite directions.
+For the reference filament shown, nearly all neighbours within about $0.1$ in $x$ and $0.03$ in $z$ give a positive product; the negative ones are farther away in $z$.
+\item \emph{Average in bins} (panel c). Repeat step 2 with every filament as the reference (about $700$ pairs per bin in one snapshot), average the products falling in each separation bin, and divide by the variance $\langle d'^2_z\rangle$.
+A single snapshot already shows the streamwise-elongated correlated region; it is noisy because one snapshot contains only a few independent patches.
+\item \emph{Average over snapshots} (panel d). Accumulating the products of all $93$ snapshots before dividing gives the converged $\rho_z(\Delta x,\Delta z)$.
+The $e^{-1}$ contour encloses the region over which filaments move together; its half-lengths along the two axes are $L_x$ and $L_z$.
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{filament_clustering/method_coherence.png}
+\caption{How the displacement correlation $\rho_z$ is computed ($\lambda=0.60$; panels a--c use snapshot 50, panel d all snapshots).
+(a) Spanwise tip-displacement fluctuation of every filament, plotted at its base; grey lines show $d'_z$ to scale.
+(b) One reference filament ($\star$) and the products $d'_{z,i}d'_{z,j}/\sigma_z^2$ with its neighbours, plotted at the base separation; the grid is the $0.01$ binning.
+(c) Bin average of the products over all pairs in this snapshot.
+(d) The same over all snapshots, i.e.\ $\rho_z$ as used in Fig.~\ref{fig:gmap}; black: $e^{-1}$ contour, arrows: the coherence lengths $L_x=0.105$ and $L_z=0.045$.}
+\label{fig:coh_method}
+\end{figure}
+
+\emph{Velocity coherence.} $\rho^V_a$ uses the stored velocity of the last marker in place of $d_a$, with the same pairs, bins and normalisation.
+
+\emph{Space--time velocity coherence.} From the time-resolved \code{run_viz} records (100 snapshots, $\Delta t=0.005$), the correlation of the tip-velocity fluctuations of pairs at a time delay,
+$\rho^V_a(\Delta x,\Delta z,\tau)=\avg{V'_{a,i}(t)\,V'_{a,j}(t+\tau)}/\avg{V'^2_a}$, is computed for $0\le\tau\le0.2$ with $0.01$ bins over $|\Delta x|\le0.3$, $|\Delta z|\le0.1$.
+Along $\Delta z\approx0$, the delay of the peak grows linearly with $\Delta x$; the fitted slope is the pattern convection velocity (0.38--0.43\,$U_b$), and the maximum over $\tau$ at each $\Delta x$ (the envelope, dashed in Fig.~\ref{fig:dv}) gives the coherence a pattern would have if followed as it is convected.
+At equal times the \code{run_viz} lengths agree with the \code{run/} lengths. The record is only 0.5 time units long and $\lambda=0.15$ has few pairs, so its envelope is noisy; only $\lambda=0.60$ is quoted.
+
+%----------------------------------------------------------------------
+\section{Test 3: calculation}\label{app:test3}
+
+\paragraph{Sampling heights.} The ten planes are the cell centres closest to the targets in Table~\ref{tab:heights}, the same in all three cases.
+
+\begin{table}[H]\centering\small
+\caption{Sampling heights. $y^+_s$: smooth-wall units; $y^+$: each case's total $u_\tau$; $y^+_\nu$: the canopy's $u_{\tau,\nu}$.}\label{tab:heights}
+\begin{tabular}{cccccccc}
+\toprule
+$y/H$ & smooth $y^+_s$ & \multicolumn{3}{c}{$\lambda=0.15$: $y^+$, $y^+_\nu$, $y/h$} & \multicolumn{3}{c}{$\lambda=0.60$: $y^+$, $y^+_\nu$, $y/h$}\\
+\midrule
+0.0040 & 4 & 4 & 3.2 & 0.61 & 6 & 2 & 0.21\\
+0.0055 & 5 & 6 & 4.5 & 0.85 & 9 & 3 & 0.30\\
+0.0071 & 7 & 8 & 5.8 & 1.10 & 11 & 4 & 0.38\\
+0.0134 & 13 & 14 & 10.9 & 2.07 & 21 & 7 & 0.72\\
+0.0150 & 15 & 16 & 12.2 & 2.31 & 23 & 8 & 0.80\\
+0.0182 & 18 & 19 & 14.8 & 2.80 & 28 & 10 & 0.97\\
+0.0372 & 37 & 40 & 30.2 & 5.72 & 58 & 20 & 1.98\\
+0.0498 & 49 & 53 & 40.5 & 7.67 & 78 & 27 & 2.66\\
+0.1005 & 99 & 107 & 81.6 & 15.5 & 157 & 55 & 5.35\\
+0.2008 & 198 & 214 & 163 & 30.9 & 314 & 110 & 10.7\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Correlations and spectra.}
+For each plane and snapshot, the centre-interpolated velocities are reduced to fluctuations about the plane mean,
+$q'(x,z)=q-\overline{q}^{\,xz}$, and Fourier transformed over the periodic plane, $\hat q(k_x,k_z)$ (real-to-complex FFT, $1920\times640$).
+The time-averaged power spectra $\avg{|\hat q|^2}$ and the co-spectrum $\avg{\mathrm{Re}(\hat u\hat v^*)}$ are accumulated.
+By the Wiener--Khinchin theorem
+\begin{equation}
+R_{qq}(\Delta x,\Delta z)=\frac{\mathcal F^{-1}\{\avg{|\hat q|^2}\}(\Delta x,\Delta z)}{\mathcal F^{-1}\{\avg{|\hat q|^2}\}(0,0)} ,
+\end{equation}
+which is exact for periodic planes and uses every point pair.
+The streak spacing is twice the location of the first negative spanwise minimum of $R_{uu}(0,\Delta z)$.
+The premultiplied one-dimensional spectra $k_xE_{qq}(k_x)$ (summed over $k_z$) and $k_zE_{qq}(k_z)$ (summed over $k_x$) are normalised to unit area.
+The mixing-layer estimate uses $L_s=U(h)/U'(h)$ from the mean profile: $L_s=0.0064$ and $\Lambda_x=8.1L_s=0.052$ ($\lambda=0.15$); $L_s=0.0261$ and $\Lambda_x=0.212$ ($\lambda=0.60$).
+
+\paragraph{Swirling strength and orientation.}
+At each point of the ten planes the $3\times3$ velocity-gradient tensor is decomposed (\code{numpy.linalg.eig}). Where it has one real eigenvalue $\lambda_r$ and a complex pair $\lambda_{cr}\pm i\lci$, $\lci>0$ is the swirling strength and the real eigenvector $\bm e_r$ is the swirl axis.
+We normalise $\bm e_r$ and orient it with the local vorticity ($\bm e_r\cdot\bm\omega>0$), so that the axis direction also encodes the sense of rotation.
+Since $\pm\bm e$ describe the same line, $\theta_{xy}$ and $\theta_{xy}\pm180^\circ$ are the same inclination.
+For every plane we accumulate the joint histogram of $(\lci,\phi,\psi)$: 48 logarithmic $\lci$ bins in $[0.1,10^3]\,U_b/H$ and $5^\circ$ angle bins, about $10^9$ points per case.
+The threshold for strong vortices is $1.5\,\lci^{\rm rms}(y)$ \citep{wu2006}. The cones are $30^\circ$ about the spanwise axis (prograde $e_z<0$, i.e.\ rotating with the mean shear $\avg{\omega_z}<0$, and retrograde $e_z>0$), the streamwise axis and the wall-normal axis.
+\emph{Near-wall contamination:} a small perturbation of a pure shear makes the eigenvalues complex, which is why the smooth wall shows ``prograde spanwise'' swirl but no retrograde swirl at $y^+_s=4$.
+
+\paragraph{Two-dimensional swirl populations.}
+The two-dimensional swirling strength in the $x$--$y$ plane comes from the $2\times2$ tensor $\big[\begin{smallmatrix}\partial_xu&\partial_yu\\ \partial_xv&\partial_yv\end{smallmatrix}\big]$,
+$\lambda_{ci}^{2D}=\tfrac12\sqrt{4\det-\mathrm{tr}^2}$ where this is real, with the sign of $\omega_z$ (negative: prograde).
+The same is done in the $y$--$z$ plane with the sign of $\omega_x$. The population is the fraction of points with $|\lambda_{ci}^{2D}|>1.5$ times the local RMS, computed at all 204 heights.
+
+%----------------------------------------------------------------------
+\section{Test 4: calculation}\label{app:test4}
+\begin{enumerate}
+\item \emph{Records.} The stored filament velocity agrees with the finite-difference velocity of the stored positions (correlation 0.988--0.9996), so the filament and flow files are synchronised.
+For filament $j$ the responses are the tip displacement $\bm d_j(t)$ and the tip velocity $\bm V_j(t)$, the stored velocity of the last marker.
+\item \emph{Fluid probes.} The centre-interpolated velocity is sampled by trilinear interpolation at fixed points attached to each filament,
+\begin{equation}
+\bm x_{j,l,m}=\big(b_{x,j}+\overline{d_x}+\Delta x_m,\ \ \eta_l\,h,\ \ b_{z,j}+\overline{d_z}\big),
+\end{equation}
+with $\eta_l\in\{0.5,1,2\}$ and $\Delta x_m\in\{-0.06,-0.045,\dots,0.06\}$, where $\overline{d_x},\overline{d_z}$ are the mean tip displacements, so $\Delta x=0$ sits above the mean tip position and negative $\Delta x$ is upstream.
+The fluid is also sampled at the instantaneous tip position (Table~\ref{tab:follow}).
+\item \emph{Normalisation.} Fluid and response series are reduced to fluctuations about the mean over all filaments and times and divided by their standard deviation; the average in $C_{qr}$ runs over all filaments and all time pairs available at each lag ($|\tau|\le30\Delta t$).
+\item \emph{Peak.} The peak lag is refined to a fraction of $\Delta t$ by a parabola through the three highest points. For pairs whose correlation is negative ($d_y$ against $u$), the extremum of $|C|$ is used.
+\item \emph{Uncertainty.} The bases are divided into $12\times4$ blocks of $0.25\times0.25$, and the peak lag is recomputed 48 times with one block left out (block jackknife). Blocks are larger than the coherence lengths of Test~1, so they are close to independent.
+\item \emph{Ridge.} The probe-by-probe peak lags $\tau^\ast(\Delta x_m)$ for $|\Delta x_m|\le0.045$ are fitted by least squares with $\tau^\ast=\tau_r-\Delta x/U$.
+\item \emph{Convection velocities.} Flow: the space--time correlation of the fluid at probe $\Delta x_m$ with the fluid at $\Delta x=0$ (same filament, same height) peaks at $\tau^\ast=\Delta x_m/U_c$, fitted for $0<|\Delta x|\le0.045$.
+Filament patterns: the same correlation between the tip responses of filament pairs whose bases are separated by $\Delta x$ in the streamwise direction and by less than 0.01 in the spanwise direction (1331 pairs for $\lambda=0.15$, 20\,802 for $\lambda=0.60$), with $\Delta x$ bins of 0.01 and the slope fitted for $0.008<|\Delta x|\le0.06$.
+\end{enumerate}
+
+\small
+\begin{thebibliography}{99}
+\bibitem[Adrian(2007)]{adrian2007}
+Adrian, R.J. 2007 Hairpin vortex organization in wall turbulence. \emph{Phys.\ Fluids} \textbf{19}, 041301.
+\href{https://doi.org/10.1063/1.2717527}{doi:10.1063/1.2717527}
+\bibitem[Chakraborty et~al.(2005)Chakraborty, Balachandar \& Adrian]{chakraborty2005}
+Chakraborty, P., Balachandar, S. \& Adrian, R.J. 2005 On the relationships between local vortex identification schemes. \emph{J.\ Fluid Mech.} \textbf{535}, 189--214.
+\href{https://doi.org/10.1017/S0022112005004726}{doi:10.1017/S0022112005004726}
+\bibitem[Ferenc \& N\'eda(2007)]{ferenc2007}
+Ferenc, J.-S. \& N\'eda, Z. 2007 On the size distribution of Poisson Voronoi cells. \emph{Physica A} \textbf{385}, 518--526.
+\href{https://doi.org/10.1016/j.physa.2007.07.063}{doi:10.1016/j.physa.2007.07.063}
+\bibitem[Ghisalberti \& Nepf(2002)]{ghisalberti2002}
+Ghisalberti, M. \& Nepf, H.M. 2002 Mixing layers and coherent structures in vegetated aquatic flows. \emph{J.\ Geophys.\ Res.} \textbf{107}(C2), 3011.
+\href{https://doi.org/10.1029/2001JC000871}{doi:10.1029/2001JC000871}
+\bibitem[Kline et~al.(1967)Kline, Reynolds, Schraub \& Runstadler]{kline1967}
+Kline, S.J., Reynolds, W.C., Schraub, F.A. \& Runstadler, P.W. 1967 The structure of turbulent boundary layers. \emph{J.\ Fluid Mech.} \textbf{30}, 741--773.
+\href{https://doi.org/10.1017/S0022112067001740}{doi:10.1017/S0022112067001740}
+\bibitem[Moin \& Kim(1985)]{moin1985}
+Moin, P. \& Kim, J. 1985 The structure of the vorticity field in turbulent channel flow. Part~1. Analysis of instantaneous fields and statistical correlations. \emph{J.\ Fluid Mech.} \textbf{155}, 441--464.
+\href{https://doi.org/10.1017/S0022112085001896}{doi:10.1017/S0022112085001896}
+\bibitem[Monchaux et~al.(2010)Monchaux, Bourgoin \& Cartellier]{monchaux2010}
+Monchaux, R., Bourgoin, M. \& Cartellier, A. 2010 Preferential concentration of heavy particles: a Vorono\"i analysis. \emph{Phys.\ Fluids} \textbf{22}, 103304.
+\href{https://doi.org/10.1063/1.3489987}{doi:10.1063/1.3489987}
+\bibitem[Raupach et~al.(1996)Raupach, Finnigan \& Brunet]{raupach1996}
+Raupach, M.R., Finnigan, J.J. \& Brunet, Y. 1996 Coherent eddies and turbulence in vegetation canopies: the mixing-layer analogy. \emph{Boundary-Layer Meteorol.} \textbf{78}, 351--382.
+\href{https://doi.org/10.1007/BF00120941}{doi:10.1007/BF00120941}
+\bibitem[Wu \& Christensen(2006)]{wu2006}
+Wu, Y. \& Christensen, K.T. 2006 Population trends of spanwise vortices in wall turbulence. \emph{J.\ Fluid Mech.} \textbf{568}, 55--76.
+\href{https://doi.org/10.1017/S002211200600259X}{doi:10.1017/S002211200600259X}
+\bibitem[Zhou et~al.(1999)Zhou, Adrian, Balachandar \& Kendall]{zhou1999}
+Zhou, J., Adrian, R.J., Balachandar, S. \& Kendall, T.M. 1999 Mechanisms for generating coherent packets of hairpin vortices in channel flow. \emph{J.\ Fluid Mech.} \textbf{387}, 353--396.
+\href{https://doi.org/10.1017/S002211209900467X}{doi:10.1017/S002211209900467X}
+\end{thebibliography}
+\end{document}
