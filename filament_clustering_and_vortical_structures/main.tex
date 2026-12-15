@@ -567,7 +567,7 @@ The profiles join the smooth-wall ones only above $(y-\ell_d)^+\approx70$--$100$
 \end{figure}
 
 \begin{table}[H]\centering\small
-\caption{Streamwise-velocity structures at matched heights. $L_x$, $L_z$: $e^{-1}$ extents of $R_{uu}$ along the axes; $\lambda_z$: peak of $k_zE_{uu}$ (the streak scale; the spectrum is resolved only at $\lambda_z=L_z/n$); $\Delta z_{\min}$, $R_{\min}$: first spanwise minimum of $R_{uu}(0,\Delta z)$ (``--'': none); strong-vortex fractions as in Fig.~\ref{fig:ori}.}\label{tab:vo}
+\caption{Streamwise-velocity structures at matched heights. $L_x$, $L_z$: $e^{-1}$ extents of $R_{uu}$ along the axes; $\lambda_z$: peak of $k_zE_{uu}$ (the streak scale; the spectrum is resolved only at $\lambda_z=L_z/n$, and ``$\ge$'' marks a peak at the box width $L_z$); $\Delta z_{\min}$, $R_{\min}$: first spanwise minimum of $R_{uu}(0,\Delta z)$ (``--'': none); strong-vortex fractions as in Fig.~\ref{fig:ori}.}\label{tab:vo}
 \setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{llcccccccc}
 \toprule
@@ -577,9 +577,18 @@ plane & case & $y$ & $L_x$ & $L_z$ & $\lambda_z$ & $\Delta z_{\min}$ ($R_{\min}$
 $(y-\ell_d)^+=15$ & smooth & 0.0150 & 204 & 26 & 124 & 73 ($-0.01$) & 0.69 & 0.25 & 0.06\\
  & $\lambda=0.15$ & 0.0182 & 170 & 27 & 152 & 83 ($-0.01$) & 0.64 & 0.31 & 0.05\\
  & $\lambda=0.60$ & 0.0229 & 144 & 42 & 195 & -- & 0.31 & 0.56 & 0.10\\
+$(y-\ell_d)^+=30$ & smooth & 0.0309 & 225 & 36 & 165 & -- & 0.54 & 0.40 & 0.05\\
+ & $\lambda=0.15$ & 0.0324 & 200 & 37 & 152 & -- & 0.47 & 0.45 & 0.06\\
+ & $\lambda=0.60$ & 0.0324 & 186 & 49 & 223 & -- & 0.27 & 0.59 & 0.09\\
 $(y-\ell_d)^+=50$ & smooth & 0.0498 & 276 & 51 & 198 & -- & 0.35 & 0.54 & 0.07\\
  & $\lambda=0.15$ & 0.0514 & 258 & 52 & 355 & -- & 0.31 & 0.56 & 0.08\\
  & $\lambda=0.60$ & 0.0451 & 251 & 63 & 312 & -- & 0.24 & 0.61 & 0.09\\
+$(y-\ell_d)^+=100$ & smooth & 0.1005 & 417 & 86 & $\ge$988 & -- & 0.19 & 0.62 & 0.10\\
+ & $\lambda=0.15$ & 0.0989 & 386 & 85 & 532 & -- & 0.19 & 0.62 & 0.10\\
+ & $\lambda=0.60$ & 0.0783 & 447 & 103 & 521 & -- & 0.18 & 0.62 & 0.10\\
+$(y-\ell_d)^+=200$ & smooth & 0.2039 & 505 & 119 & $\ge$988 & -- & 0.16 & 0.62 & 0.10\\
+ & $\lambda=0.15$ & 0.1917 & 514 & 120 & $\ge$1064 & -- & 0.16 & 0.62 & 0.10\\
+ & $\lambda=0.60$ & 0.1417 & 784 & 161 & $\ge$1562 & -- & 0.16 & 0.62 & 0.10\\
 \midrule
 \multicolumn{10}{l}{\emph{same outer distance, units of $H-\ell_d$}}\\
 $\frac{y-\ell_d}{H-\ell_d}=0.1$ & smooth & 0.1005 & 0.42 & 0.088 & & & 0.19 & 0.62 & 0.10\\
@@ -610,11 +619,18 @@ The total $u_\tau$ is used here, as in the paper's log law: at $(y-\ell_d)^+=15$
 
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{virtual_origin/streak_cuts_spectra_shifted.png}
-\caption{At matched $(y-\ell_d)^+=15$, 30, 50, 100 and 200 (columns): spanwise cut $R_{uu}(0,\Delta z^+)$ (top) and premultiplied spanwise spectrum of $u$ against $\lambda_z^+$ (bottom).}
+\caption{At matched $(y-\ell_d)^+=15$, 30, 50, 100 and 200 (columns), in viscous units. Rows: spanwise cut $R_{uu}(0,\Delta z^+)$; premultiplied spanwise spectrum $k_zE_{uu}$ against $\lambda_z^+$; streamwise cut $R_{uu}(\Delta x^+,0)$ (dotted: $e^{-1}$); premultiplied streamwise spectrum $k_xE_{uu}$ against $\lambda_x^+$. Spectra are normalised by the variance.}
 \label{fig:vocuts}
 \end{figure}
 \paragraph{What Figure~\ref{fig:vocuts} shows.}
-Smooth and $\lambda=0.15$ collapse at every height. $\lambda=0.60$ decays more slowly in $\Delta z^+$ and has its spectral peak at larger $\lambda_z^+$ up to $(y-\ell_d)^+\approx50$; at 100 and above the remaining differences are those expected from its larger Reynolds number.
+Smooth and $\lambda=0.15$ collapse at every height, in both directions.
+\begin{itemize}
+\item \emph{Spanwise (rows 1--2).} $\lambda=0.60$ decays more slowly in $\Delta z^+$ and has its spectral peak at larger $\lambda_z^+$ up to $(y-\ell_d)^+\approx50$.
+\item \emph{Streamwise (rows 3--4).} The differences are much smaller than in the spanwise direction. At $(y-\ell_d)^+=15$, $R_{uu}(\Delta x^+,0)$ of $\lambda=0.60$ drops slightly faster ($L_x^+=144$ against 204), and its spectrum carries a little more energy at $\lambda_x^+\lesssim300$ and less at $\lambda_x^+\gtrsim1000$. The shortening shrinks with height: $L_x^+(0.60)/L_x^+(\mathrm{smooth})=0.71$, 0.83 and 0.91 at $(y-\ell_d)^+=15$, 30 and 50, and from 30 upwards the three streamwise spectra nearly collapse, with a broad peak at $\lambda_x^+\approx700$--$1000$.
+So, measured in viscous units from the virtual origin, the canopy changes the \emph{width} of the near-wall structures more than their \emph{length}: at $(y-\ell_d)^+=15$ they are 1.6 times wider but only 30\% shorter.
+\item \emph{Upper planes.} At $(y-\ell_d)^+=200$ the $\lambda=0.60$ structures are \emph{longer} in viscous units ($L_x^+=784$ against 505). This plane sits at a smaller fraction of the $\lambda=0.60$ layer, $(y-\ell_d)/(H-\ell_d)=0.13$ against 0.20, because $Re'_\tau$ is larger (1541 against 988); in units of $H-\ell_d$ the lengths are the same ($L_x=0.51$ in both). Here the structures scale with the layer thickness, not with $\nu/u_\tau$, as expected in the outer layer.
+\item \emph{Caveat.} The box is $3H$ long, about $3000$--$4700$ viscous units, so the streamwise spectrum is resolved only in coarse bins at long wavelengths ($\lambda_x=3H/n$), and the streamwise correlations have not yet reached zero at $\Delta x^+=1500$. The $e^{-1}$ lengths are robust; the position of the $k_xE_{uu}$ peak above $(y-\ell_d)^+\approx100$ is not.
+\end{itemize}
 
 \subsection{Conclusions of Test~3 and the evidence for them}
 \begin{enumerate}
@@ -635,7 +651,7 @@ At the same distance from the virtual origin the structures and profiles are tho
 Evidence:
 \begin{itemize}
 \item At the same absolute height, $R_{uu}$ and $R_{vv}$ are 2.5--3 times shorter in $x$, and the spanwise lobes of $R_{uu}$ are lost deep in the canopy (Fig.~\ref{fig:ruu}, \ref{fig:rvv}).
-Part of this is a height effect: at the same distance from the virtual origin $R_{uu}$ is only $\approx30\%$ shorter in viscous units, but 1.6 times wider and without side lobes (§\ref{sec:vo}).
+Part of this is a height effect: at the same distance from the virtual origin $R_{uu}$ is only $\approx30\%$ shorter in viscous units, but 1.6 times wider and without side lobes; the streamwise difference fades by $(y-\ell_d)^+\approx50$, the spanwise one only near 100 (§\ref{sec:vo}, Fig.~\ref{fig:vocuts}).
 \item There is no near-wall peak of $u'_{rms}$, and the profiles join the smooth-wall ones only above $\approx3h$ (Fig.~\ref{fig:voprof}).
 \item The streak-scale peak of $k_zE_{uu}$ is lower (Fig.~\ref{fig:spec}).
 \item The quasi-streamwise fraction of strong vortices is halved and inclined/random orientations dominate (Fig.~\ref{fig:ori}, \ref{fig:incl}).
