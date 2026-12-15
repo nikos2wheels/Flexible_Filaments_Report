@@ -21,7 +21,7 @@
 \title{Filament motion, filament clustering and vortical structures in the biofilm-streamer channel flows\\[4pt]
 \large How the filaments move; Test~1 (clustering), Test~3 (vortical structures) and Test~4 (time-lagged causality)}
 \author{Post-processing notes prepared with Claude Code}
-\date{10 December 2026}
+\date{15 December 2026}
 
 \begin{document}
 \maketitle
@@ -42,7 +42,7 @@ The \emph{tip velocity} does not (29--56\%): the free end whips, and disturbance
 (i) The tips of the $\lambda=0.60$ canopy are strongly clustered and those of $\lambda=0.15$ weakly. The clustering comes from neighbouring
 filaments moving \emph{together} over streamwise-elongated patches several filament spacings long, with a shape similar to the near-wall velocity structures. The result is unchanged when the top third of each filament is used instead of the tip.
 (ii) We find \emph{no} statistical signature of dominant spanwise rollers in either canopy. At $\lambda=0.15$ the near-wall streak/quasi-streamwise-vortex
-organisation survives almost unchanged. At $\lambda=0.60$ the streaks are weakened and shortened about threefold, and the canopy layer is filled with shorter, more randomly oriented vortices.
+organisation survives almost unchanged, also when compared at the same distance from the virtual origin. At $\lambda=0.60$ the near-wall cycle is replaced, not just displaced: there is no near-wall intensity peak, the streaks are shorter and, in viscous units, wider, and the canopy layer is filled with more randomly oriented vortices; the flow recovers wall similarity only above about $3h$.
 Above about $2h$ all three flows have the same inclined, streamwise-elongated structure.
 (iii) The filament tips move with the fluid almost as passive markers in the spanwise and wall-normal directions (correlation 0.97--0.99), with no response delay that the data can resolve.
 Lead--lag alone therefore cannot fix the direction of cause and effect. However, the patterns of filament motion travel at the convection velocity of the flow structures (0.39--0.40\,$U_b$),
@@ -433,20 +433,20 @@ The calculation of all four is described in Appendix~\ref{app:test3}.
 \begin{figure}[H]\centering
 \includegraphics[width=0.98\textwidth]{structures/corr_Ruu_maps.png}
 \caption{Two-point correlation of the streamwise velocity $R_{uu}(\Delta x,\Delta z)$ at $y=0.0071$ ($\approx h$ of $\lambda=0.15$, $\approx y_i$ of $\lambda=0.60$),
-$y=0.0182$ ($\approx h$ of $\lambda=0.60$) and $y=0.0498$ ($\approx2.7h$ of $\lambda=0.60$). Black line: $R=0.1$.}
+$y=0.0182$ ($\approx h$ of $\lambda=0.60$) and $y=0.0498$ ($\approx2.7h$ of $\lambda=0.60$). Solid line: $R=e^{-1}$, the level used for the coherence lengths; dashed line: $R=0$, which encloses the negative side lobes (neighbouring streaks of opposite sign).}
 \label{fig:ruu}
 \end{figure}
 \paragraph{What Figure~\ref{fig:ruu} shows.}
 \begin{itemize}
 \item \emph{Smooth wall.} Long streamwise-elongated streaks: $L_x(R=0.3)=0.24$--$0.28$, with negative side lobes at $\Delta z\approx0.058$. This gives a streak spacing of 0.117, i.e.\ $115\,\nu/u_\tau$.
 \item \emph{$\lambda=0.15$.} The same pattern, about $30\%$ shorter ($L_x=0.16$ at $y=0.0071$). The side lobes are at $\Delta z=0.052$, a spacing of $0.104=85\,\nu/u_{\tau,\nu}$.
-\item \emph{$\lambda=0.60$.} At and below the tip, $R_{uu}$ is about three times shorter ($L_x=0.07$ against 0.24 at $y=0.0071$, and 0.11 against 0.28 at $y=0.0182$). The negative side lobes vanish inside the canopy ($R_{\min}\approx0.00$).
+\item \emph{$\lambda=0.60$.} At and below the tip, $R_{uu}$ is about three times shorter ($L_x=0.07$ against 0.24 at $y=0.0071$, and 0.11 against 0.28 at $y=0.0182$). Deep in the canopy ($y\le0.0071$) the negative side lobes vanish ($R_{\min}\approx0.00$). Near the tip ($y=0.0134$--$0.0182$) weak lobes reappear at $\Delta z\approx0.07$--$0.08$, as deep as the smooth wall's at the same height ($R_{\min}=-0.02$ against $-0.015$), but much shorter in $x$ (dashed contours).
 \item \emph{All cases.} At $y=0.0498$ the three maps are nearly identical.
 \end{itemize}
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.98\textwidth]{structures/corr_Rvv_maps.png}
-\caption{Two-point correlation of the wall-normal velocity $R_{vv}(\Delta x,\Delta z)$ at the same heights. A spanwise roller would appear as a correlation elongated in $\Delta z$.}
+\caption{Two-point correlation of the wall-normal velocity $R_{vv}(\Delta x,\Delta z)$ at the same heights. A spanwise roller would appear as a correlation elongated in $\Delta z$. Solid line: $R=e^{-1}$.}
 \label{fig:rvv}
 \end{figure}
 \paragraph{What Figure~\ref{fig:rvv} shows.}
@@ -457,17 +457,30 @@ A roller field would give $L_z/L_x>1$ and an increased $L_z$; neither is observe
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.98\textwidth]{structures/premultiplied_spectra.png}
-\caption{Left: premultiplied streamwise spectrum of $v$ at $y=0.0071$ (solid) and $0.0182$ (dashed); dotted vertical lines mark the mixing-layer estimate $8.1L_s$ of each canopy.
+\caption{Left: premultiplied streamwise spectrum of $v$ at $y=0.0071$ (solid) and $0.0182$ (dashed); dotted vertical lines mark the mixing-layer estimate $\Lambda_x/H=8.1L_s/H$ of each canopy (0.052 for $\lambda=0.15$, 0.212 for $\lambda=0.60$).
 Right: premultiplied spanwise spectrum of $u$ (streak scale).}
 \label{fig:spec}
 \end{figure}
 \paragraph{What Figure~\ref{fig:spec} shows.}
 \begin{itemize}
 \item \emph{Left panel.} The $v$-spectra of the canopies have the same shape as the smooth-wall spectrum, shifted to shorter wavelengths. The peaks are at $\lambda_x=0.18$ ($\lambda=0.15$) and $0.10$ ($\lambda=0.60$) at the tips, against $0.21$--$0.33$ for the smooth wall.
-\item \emph{Mixing-layer estimate.} With $L_s=0.0064$ and $0.0261$ from the mean profiles, it predicts $8.1L_s=0.052$ for $\lambda=0.15$ (the observed peak is 3.4 times longer) and $0.212$ for $\lambda=0.60$ (the observed peak is 2 times shorter).
+\item \emph{Mixing-layer estimate.} With the shear lengths $L_s=U(h)/U'(h)=0.0064$ ($\lambda=0.15$) and $0.0261$ ($\lambda=0.60$) from the mean profiles, a Kelvin--Helmholtz roller layer would have its spectral peak at $\Lambda_x/H=8.1L_s/H=0.052$ and $0.212$. The observed peaks at the tip heights are $\lambda_x/H=0.176$ and $0.103$ (Table~\ref{tab:kh}): 3.4 times longer than predicted at $\lambda=0.15$, and 2.1 times shorter at $\lambda=0.60$.
 The spectral peak therefore does not follow the KH scaling. Both cases also lack a narrow-band peak, which periodic rollers would produce.
 \item \emph{Right panel.} The spanwise spectrum of $u$ peaks at $\lambda_z\approx0.10H$ in all cases. At $\lambda=0.60$ the peak is lower and broader, and there is more energy at small $\lambda_z$: the streak scale survives with less energy.
 \end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{Streamwise wavelength of the peak of $k_xE_{vv}$ at the tip height, against the mixing-layer (Kelvin--Helmholtz roller) estimate $\Lambda_x=8.1L_s$ \citep{raupach1996}. All lengths in units of $H$.}\label{tab:kh}
+\begin{tabular}{lcccccc}
+\toprule
+case & tip height & $L_s=U(h)/U'(h)$ & estimate & observed peak & observed/ & smooth wall,\\
+ & $y$ & & $\Lambda_x/H=8.1L_s/H$ & $\lambda_x/H$ & estimate & same $y$\\
+\midrule
+$\lambda=0.15$ & 0.0071 & 0.0064 & 0.052 & 0.176 & 3.4 & 0.214\\
+$\lambda=0.60$ & 0.0182 & 0.0261 & 0.212 & 0.103 & 0.49 & 0.333\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{structures/swirl_orientation_fractions.png}
@@ -511,6 +524,95 @@ The spanwise-prograde fraction at the tip is 0.10, against 0.05 for smooth at th
 \end{itemize}
 A roller layer would appear as an excess band of prograde spanwise vortices at $y\approx h$, and it is absent.
 
+
+\subsection{Comparison at the same distance from the virtual origin}\label{sec:vo}
+The comparisons above are made at the same absolute height $y$. Over a canopy, however, the flow above behaves as if the wall were raised to a \emph{virtual origin} $\ell_d$, and the canopies also have larger friction velocities.
+At the same $y$, the $\lambda=0.60$ flow is therefore much closer to its effective wall, in viscous units, than the smooth-wall flow: at $y=0.0182$ the smooth wall is at $y^+=18$ but $\lambda=0.60$ is at $(y-\ell_d)^+=7$.
+Part of the differences found above could be this shift rather than a change of the structures. We therefore repeat the comparison at matched distance from the virtual origin.
+
+\paragraph{Virtual origin \citep[paper eq.~3.5;][]{jackson1981}.}
+\begin{equation}
+\ell_d=\frac{\int_0^H y\,f_c(y)\,dy}{\int_0^H f_c(y)\,dy},\qquad (y-\ell_d)^+=\frac{(y-\ell_d)\,u_\tau}{\nu},
+\label{eq:ld}
+\end{equation}
+where $f_c(y)$ is the mean filament drag per unit volume (minus the mean streamwise immersed-boundary force), $u_\tau=\sqrt{\Pi H}$ is the total friction velocity (as in the paper's log law) and $\nu$ the viscosity; for the smooth wall $\ell_d=0$.
+Its values are $\ell_d=0.00477$ ($\ell_d/h=0.73$, $\ell_d^+=5.1$) for $\lambda=0.15$ and $0.01374$ ($0.73$, $21.5$) for $\lambda=0.60$, as in the paper (Table~5).
+With this origin, the log law $U^+=\kappa^{-1}\ln(y-\ell_d)^++5.14-\Delta U^+$ gives roughness functions $\Delta U^+=1.54$ and $8.33$ (paper: 1.5 and 8.3).
+\measures{$\ell_d$ is the height at which the canopy drag acts on average, i.e.\ the height of the ``effective wall'' seen by the flow above. Comparing flows at the same $(y-\ell_d)^+$ asks: \emph{does the canopy act like an ordinary wall, just raised by $\ell_d$?}
+Where the statistics agree with the smooth wall at the same $(y-\ell_d)^+$, the flow has forgotten the canopy (wall similarity); where they disagree, the canopy still organises the flow (the roughness sublayer).
+Correlation lengths are then compared in viscous units $\nu/u_\tau$ near the wall and in units of $H-\ell_d$ in the outer layer.}
+Matched-height planes were computed at $(y-\ell_d)^+=15$, 30, 50, 100, 200 and at $(y-\ell_d)/(H-\ell_d)=0.1$, 0.2, plus one plane per case at the height where the streamwise intensity $u'_{rms}$ peaks (Appendix~\ref{app:vo}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{virtual_origin/profiles_vs_shifted_yplus.png}
+\caption{Profiles against the distance from the virtual origin $(y-\ell_d)^+$: mean velocity, streamwise and wall-normal intensities, Reynolds shear stress, and the fractions of points occupied by strong prograde spanwise and by quasi-streamwise 2-D vortices.
+Vertical lines: $h$ (dashed), $2h$ (dotted) and $3h$ (dash-dot) of each canopy.}
+\label{fig:voprof}
+\end{figure}
+\paragraph{What Figure~\ref{fig:voprof} shows.}
+\begin{itemize}
+\item \emph{$\lambda=0.15$.} All profiles join the smooth-wall ones above $(y-\ell_d)^+\approx30$ ($\approx5h$). The near-wall peak of $u'_{rms}$ survives with the same height (2.79 against 2.86); it lies at $y^+=14.3$ from the wall, as for the smooth wall, i.e.\ at $(y-\ell_d)^+=9$. This canopy is thin in viscous units (tip at $(y-\ell_d)^+=2$), so it hardly displaces the near-wall cycle.
+\item \emph{$\lambda=0.60$.} There is no near-wall peak: $u'^+_{rms}$ stays between 2.1 and 2.2 from $(y-\ell_d)^+=2$ to 30. The wall-normal intensity, the shear stress and the quasi-streamwise-vortex population are higher near the origin, and the prograde spanwise vortices fewer.
+The profiles join the smooth-wall ones only above $(y-\ell_d)^+\approx70$--$100$, i.e.\ above about $3h$: this is the thickness of the roughness sublayer.
+\item \emph{Outer layer.} The small excess of $v'_{rms}$ and $-\overline{u'v'}$ of $\lambda=0.60$ above $(y-\ell_d)^+\approx200$ reflects its larger Reynolds number ($Re'_\tau=1541$ against 988): at the same $(y-\ell_d)^+$ it is at a smaller fraction of the layer thickness.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{virtual_origin/Ruu_matched_and_peak.png}
+\caption{$R_{uu}(\Delta x,\Delta z)$; solid: $R=e^{-1}$, dashed: $R=0$.
+(a) All cases at the same distance from the virtual origin, $(y-\ell_d)^+=15$, the height of the smooth-wall $u'_{rms}$ peak, in viscous units.
+(b) Each case at the height of its own $u'_{rms}$ peak, in absolute units; (c) the same planes in viscous units.}
+\label{fig:vomaps}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Streamwise-velocity structures at matched heights. $L_x$, $L_z$: $e^{-1}$ extents of $R_{uu}$ along the axes; $\lambda_z$: peak of $k_zE_{uu}$ (the streak scale; the spectrum is resolved only at $\lambda_z=L_z/n$, so the bins next to 0.125 are 0.111 and 0.143); $\Delta z_{\min}$, $R_{\min}$: first spanwise minimum of $R_{uu}(0,\Delta z)$ (``--'': none); strong-vortex fractions as in Fig.~\ref{fig:ori}.}\label{tab:vo}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{llcccccccc}
+\toprule
+plane & case & $y$ & $L_x$ & $L_z$ & $\lambda_z$ & $\Delta z_{\min}$ ($R_{\min}$) & quasi-stream. & inclined & spanwise pro.\\
+\midrule
+\multicolumn{10}{l}{\emph{same distance from the virtual origin, viscous units}}\\
+$(y-\ell_d)^+=15$ & smooth & 0.0150 & 204 & 26 & 124 & 73 ($-0.01$) & 0.69 & 0.25 & 0.06\\
+ & $\lambda=0.15$ & 0.0182 & 170 & 27 & 152 & 83 ($-0.01$) & 0.64 & 0.31 & 0.05\\
+ & $\lambda=0.60$ & 0.0229 & 144 & 42 & 195 & -- & 0.31 & 0.56 & 0.10\\
+$(y-\ell_d)^+=50$ & smooth & 0.0498 & 276 & 51 & 198 & -- & 0.35 & 0.54 & 0.07\\
+ & $\lambda=0.15$ & 0.0514 & 258 & 52 & 355 & -- & 0.31 & 0.56 & 0.08\\
+ & $\lambda=0.60$ & 0.0451 & 251 & 63 & 312 & -- & 0.24 & 0.61 & 0.09\\
+\midrule
+\multicolumn{10}{l}{\emph{own $u'_{rms}$ peak, absolute units ($H$)}}\\
+ & smooth & 0.0150 & 0.206 & 0.027 & 0.125 & 0.073 ($-0.01$) & \multicolumn{3}{c}{as above}\\
+ & $\lambda=0.15$ & 0.0134 & 0.152 & 0.023 & 0.125 & 0.064 ($-0.03$) & & &\\
+ & $\lambda=0.60$ & 0.0214 & 0.089 & 0.025 & 0.125 & -- & & &\\
+\midrule
+\multicolumn{10}{l}{\emph{same outer distance, units of $H-\ell_d$}}\\
+$\frac{y-\ell_d}{H-\ell_d}=0.1$ & smooth & 0.1005 & 0.42 & 0.088 & & & 0.19 & 0.62 & 0.10\\
+ & $\lambda=0.15$ & 0.1036 & 0.37 & 0.082 & & & 0.18 & 0.62 & 0.10\\
+ & $\lambda=0.60$ & 0.1131 & 0.43 & 0.090 & & & 0.17 & 0.62 & 0.10\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What Figure~\ref{fig:vomaps} and Table~\ref{tab:vo} show.}
+\begin{itemize}
+\item \emph{Same distance from the virtual origin (panel a).} At $(y-\ell_d)^+=15$, where the smooth wall has its streaks, $\lambda=0.15$ is almost indistinguishable from the smooth wall: the same width ($L_z^+=27$ against 26), a streak scale $\lambda_z^+=152$ against 124, and the same dominance of quasi-streamwise vortices (0.64 against 0.69).
+$\lambda=0.60$ is different: its structures are 1.6 times \emph{wider} ($L_z^+=42$) and 30\% shorter in viscous units, have no negative side lobe, a streak scale $\lambda_z^+\approx195$, and half as many quasi-streamwise vortices (0.31), with inclined axes dominant (0.56).
+The difference persists at $(y-\ell_d)^+=30$ and 50 and fades only near 100.
+So, at $\lambda=0.60$, the canopy has not merely displaced the near-wall cycle; it has \emph{replaced} it within the roughness sublayer.
+\item \emph{Each case at its most energetic height, absolute units (panel b).} The streamwise-velocity structures that carry the most energy have the \emph{same physical width} in all three flows ($L_z=0.023$--$0.027H$, streak scale $\lambda_z\approx0.125H$ in all three), but at $\lambda=0.60$ they are 2.3 times shorter ($L_x=0.089H$ against $0.206H$).
+At $\lambda=0.60$ this width spans about one filament spacing ($\ell_f=0.026$) and the streak scale about five; at $\lambda=0.15$ it is half a spacing.
+\item \emph{The same planes in viscous units (panel c).} The common physical width becomes 1.6 times larger in viscous units at $\lambda=0.60$ ($L_z^+=39$ against 26). The energetic structures of this canopy therefore do not scale with $\nu/u_\tau$, as the smooth-wall streaks do; they keep a width set by the outer or canopy scale.
+\item \emph{Outer layer.} At the same $(y-\ell_d)/(H-\ell_d)$ the three flows coincide in units of $H-\ell_d$ (e.g.\ $L_z=0.082$--$0.090$, identical orientation fractions): outer-layer similarity holds once the virtual origin is accounted for.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{virtual_origin/streak_cuts_spectra_shifted.png}
+\caption{At matched $(y-\ell_d)^+=15$, 30, 50, 100 and 200 (columns): spanwise cut $R_{uu}(0,\Delta z^+)$ (top) and premultiplied spanwise spectrum of $u$ against $\lambda_z^+$ (bottom).}
+\label{fig:vocuts}
+\end{figure}
+\paragraph{What Figure~\ref{fig:vocuts} shows.}
+Smooth and $\lambda=0.15$ collapse at every height. $\lambda=0.60$ decays more slowly in $\Delta z^+$ and has its spectral peak at larger $\lambda_z^+$ up to $(y-\ell_d)^+\approx50$; at 100 and above the remaining differences are those expected from its larger Reynolds number.
+
 \subsection{Conclusions of Test~3 and the evidence for them}
 \begin{enumerate}
 \item \textbf{No dominant spanwise (KH) rollers in either canopy.}
@@ -525,17 +627,21 @@ This agrees with the paper's finding that the inflection point is weak and low (
 \item \textbf{$\lambda=0.15$: the smooth-wall near-wall cycle survives.}
 Evidence: streaks with negative spanwise lobes at a spacing of $\approx85$--$110$ wall units (Fig.~\ref{fig:ruu}); a buffer-layer peak of quasi-streamwise vortices of the same height and magnitude (Fig.~\ref{fig:ori}); nearly identical vortex populations (Fig.~\ref{fig:pop}).
 The main change is a $\approx30\%$ shortening of the streamwise coherence near the canopy.
+At the same distance from the virtual origin the structures and profiles are those of the smooth wall (§\ref{sec:vo}, Fig.~\ref{fig:voprof}, \ref{fig:vomaps}a); the $u'_{rms}$ peak is at the same distance from the actual wall, $y^+\approx14$--$15$.
 \item \textbf{$\lambda=0.60$: streaks are weakened and shortened, and the canopy layer is filled with shorter, more randomly oriented vortices.}
 Evidence:
 \begin{itemize}
-\item $R_{uu}$ and $R_{vv}$ are 2.5--3 times shorter in $x$, and the spanwise lobes of $R_{uu}$ are lost inside the canopy (Fig.~\ref{fig:ruu}, \ref{fig:rvv}).
+\item At the same absolute height, $R_{uu}$ and $R_{vv}$ are 2.5--3 times shorter in $x$, and the spanwise lobes of $R_{uu}$ are lost deep in the canopy (Fig.~\ref{fig:ruu}, \ref{fig:rvv}).
+Part of this is a height effect: at the same distance from the virtual origin $R_{uu}$ is only $\approx30\%$ shorter in viscous units, but 1.6 times wider and without side lobes (§\ref{sec:vo}).
+\item There is no near-wall peak of $u'_{rms}$, and the profiles join the smooth-wall ones only above $\approx3h$ (Fig.~\ref{fig:voprof}).
+\item The most energetic streamwise structures have the same physical width as the smooth-wall streaks ($\lambda_z\approx0.125H$) but are 2.3 times shorter, so they do not scale in viscous units (Fig.~\ref{fig:vomaps}b,c).
 \item The streak-scale peak of $k_zE_{uu}$ is lower (Fig.~\ref{fig:spec}).
 \item The quasi-streamwise fraction of strong vortices is halved and inclined/random orientations dominate (Fig.~\ref{fig:ori}, \ref{fig:incl}).
 \item There are more retrograde and more 2-D quasi-streamwise vortices (Fig.~\ref{fig:pop}).
 \end{itemize}
 A plausible source of these small, randomly oriented vortices is the filament wakes. This is consistent with the large IB-force work in the TKE budget, but it is \emph{not} tested here.
 \item \textbf{Above about $2h$ the three flows are statistically alike, with inclined, streamwise-elongated structures.}
-Evidence: identical $R_{uu}$ at $y=0.0498$, converging orientation fractions, the same $15^\circ$--$35^\circ$ inclination peaks, and identical vortex populations.
+Evidence: identical $R_{uu}$ at $y=0.0498$, converging orientation fractions, the same $15^\circ$--$35^\circ$ inclination peaks, and identical vortex populations; at the same $(y-\ell_d)/(H-\ell_d)$ the correlation lengths coincide in units of $H-\ell_d$ (Table~\ref{tab:vo}).
 This is the outer-layer similarity of rough-wall flows, and the statistics are those expected of hairpin packets.
 \end{enumerate}
 \paragraph{Caveats and limitations.}
@@ -752,6 +858,7 @@ All code is in \code{/p/app/projects/balarasgroup/Research/Code/}\linebreak\code
 \item Filament motion (§\ref{sec:motion}): \code{scripts/filament_motion.py} (Slurm \code{jobs/filament_motion.slurm}, 1 node, 2 min; \code{run/} statistics, then \code{run_viz} lags). Figures: \code{scripts/plot_filament_motion.py}. Mean shape: \code{scripts/filament_shape.py}.
 \item Test~1: \code{scripts/filament_clustering.py} (MPI over snapshot files; Slurm \code{jobs/filament_clustering.slurm}; option \code{--point top3} for the top third). Space--time tip-velocity correlation: \code{scripts/coherence_spacetime.py}. Figures: \code{scripts/plot_clustering.py}, method figures \code{scripts/plot_clustering_method.py}.
 \item Test~3: \code{scripts/structures_pass.py} (Slurm \code{jobs/structures_pass.slurm}, 4 nodes $\times$ 64 ranks, 7 min). Correlations, spectra, orientation and figures: \code{scripts/structures_post.py}.
+Virtual-origin comparison: \code{structures_pass.py --origin shifted} and \code{--origin urmspeak} (same job), then \code{scripts/virtual_origin_compare.py} (login node).
 \item Test~4: \code{scripts/causality_pass.py} (Slurm \code{jobs/causality_pass.slurm}, 2 nodes $\times$ 50 ranks, 2 min; time series of tips and probes). Correlations and figures: \code{scripts/causality_post.py} (20 s).
 \item Shared operators: \code{lib/eddy.py}, validated by \code{scripts/test_lib.py}.
 \item Reduced data: \code{gridA1/POSTPRO/DATA/<topic>/} and figures \code{gridA1/POSTPRO/FIGURES/<topic>/}, with topics \code{filament_motion}, \code{filament_clustering}, \code{structures} and \code{causality}.
@@ -975,6 +1082,17 @@ The two-dimensional swirling strength in the $x$--$y$ plane comes from the $2\ti
 $\lambda_{ci}^{2D}=\tfrac12\sqrt{4\det-\mathrm{tr}^2}$ where this is real, with the sign of $\omega_z$ (negative: prograde).
 The same is done in the $y$--$z$ plane with the sign of $\omega_x$. The population is the fraction of points with $|\lambda_{ci}^{2D}|>1.5$ times the local RMS, computed at all 204 heights.
 
+\paragraph{Matched heights from the virtual origin}\label{app:vo}
+\begin{enumerate}
+\item $\ell_d$ is the centroid of the mean filament drag, eq.~\eqref{eq:ld}, computed from the time-averaged immersed-boundary force $f_c=-\avg{f_x}$ on the cell centres (\code{scripts/budgets.py}); $u_\tau=\sqrt{\Pi H}$ from the mean pressure gradient. The stress at the virtual origin, $u_\tau^2(1-\ell_d/H)$, would change $u_\tau$ by less than 0.7\%.
+\item For each case the target heights are $y=\ell_d+(y-\ell_d)^+\nu/u_\tau$ for $(y-\ell_d)^+=15$, 30, 50, 100, 200, and $y=\ell_d+\eta(H-\ell_d)$ for $\eta=0.1$, 0.2; each is moved to the nearest cell centre (at most half a cell, i.e.\ up to 7\% in $(y-\ell_d)^+$ at the lowest plane). The planes are therefore different in each case:
+smooth $y=0.0150$, 0.0309, 0.0498, 0.1005, 0.2039; $\lambda=0.15$: 0.0182, 0.0324, 0.0514, 0.0989, 0.1917; $\lambda=0.60$: 0.0229, 0.0324, 0.0451, 0.0783, 0.1417.
+\item The $u'_{rms}$-peak planes are the cell centres where the streamwise intensity of the \code{run/} statistics is largest below $(y-\ell_d)^+=200$: $y=0.0150$, 0.0134 and 0.0214.
+\item At these planes the same quantities as in Test~3 are accumulated over all \code{run/} snapshots (spectra, correlations by inverse transform, swirl orientation; same pass, option \code{--origin}); with the default heights the pass reproduces the earlier output bit for bit.
+\item Lengths: $e^{-1}$ extents of $R_{uu}$ along $\Delta x$ and $\Delta z$, multiplied by $u_\tau/\nu$ (inner planes) or divided by $H-\ell_d$ (outer planes); the spanwise minimum is the first local minimum of $R_{uu}(0,\Delta z)$.
+\item The profiles of Fig.~\ref{fig:voprof} are the \code{run/} statistics of the budget report, plotted against $(y-\ell_d)^+$; $\Delta U^+$ is the mean difference between the log law and $U^+$ over $\max(40,3h^+)\le(y-\ell_d)^+\le0.15Re'_\tau$.
+\end{enumerate}
+
 %----------------------------------------------------------------------
 \section{Test 4: calculation}\label{app:test4}
 \begin{enumerate}
@@ -1008,6 +1126,9 @@ Ferenc, J.-S. \& N\'eda, Z. 2007 On the size distribution of Poisson Voronoi cel
 \bibitem[Ghisalberti \& Nepf(2002)]{ghisalberti2002}
 Ghisalberti, M. \& Nepf, H.M. 2002 Mixing layers and coherent structures in vegetated aquatic flows. \emph{J.\ Geophys.\ Res.} \textbf{107}(C2), 3011.
 \href{https://doi.org/10.1029/2001JC000871}{doi:10.1029/2001JC000871}
+\bibitem[Jackson(1981)]{jackson1981}
+Jackson, P.S. 1981 On the displacement height in the logarithmic velocity profile. \emph{J.\ Fluid Mech.} \textbf{111}, 15--25.
+\href{https://doi.org/10.1017/S0022112081002279}{doi:10.1017/S0022112081002279}
 \bibitem[Kline et~al.(1967)Kline, Reynolds, Schraub \& Runstadler]{kline1967}
 Kline, S.J., Reynolds, W.C., Schraub, F.A. \& Runstadler, P.W. 1967 The structure of turbulent boundary layers. \emph{J.\ Fluid Mech.} \textbf{30}, 741--773.
 \href{https://doi.org/10.1017/S0022112067001740}{doi:10.1017/S0022112067001740}
