@@ -598,6 +598,16 @@ So, at $\lambda=0.60$, the canopy has not merely displaced the near-wall cycle; 
 \item \emph{Outer layer.} At the same $(y-\ell_d)/(H-\ell_d)$ the three flows coincide in units of $H-\ell_d$ (e.g.\ $L_z=0.082$--$0.090$, identical orientation fractions): outer-layer similarity holds once the virtual origin is accounted for.
 \end{itemize}
 
+\paragraph{Remark: wall units or absolute units?}
+The wall unit $\nu/u_\tau$ is a different physical length in each case, because $u_\tau$ comes from the total stress (wall shear plus filament drag): $\nu/u_\tau=0.00101H$, $0.00094H$ and $0.00064H$ for smooth, $\lambda=0.15$ and $\lambda=0.60$.
+At $\lambda=0.60$ one wall unit is therefore 1.58 times smaller than over the smooth wall, and the same physical length counts 1.58 times more wall units.
+At $(y-\ell_d)^+=15$ the ratio of streamwise lengths is $L_x^+(0.60)/L_x^+(\mathrm{smooth})=144/204=0.71$ in wall units, but $0.71\times0.0494/0.0781=0.45$ ($0.092H$ against $0.206H$) in absolute units.
+\begin{itemize}
+\item \emph{Wall units} are the scaling under which smooth-wall near-wall structures collapse. Comparing in wall units asks whether the structures are what the local stress would produce. Even after accounting for the larger $u_\tau$, $\lambda=0.60$ is still 30\% shorter (and 1.6 times wider). That remaining difference is the real canopy effect.
+\item \emph{Absolute units} answer a geometric question, for example how a structure compares with the filament length or spacing. There $\lambda=0.60$ is 2.2 times shorter, but most of that factor (1.58) just reflects its stronger friction.
+\end{itemize}
+The total $u_\tau$ is used here, as in the paper's log law: at $(y-\ell_d)^+=15$ the plane is above the canopy, where the flow feels the total stress. The wall-shear velocity $u_{\tau,\nu}=0.0274$ would make the same $\lambda=0.60$ structure only about 50 wall units long, a scaling that has no meaning above the canopy.
+
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{virtual_origin/streak_cuts_spectra_shifted.png}
 \caption{At matched $(y-\ell_d)^+=15$, 30, 50, 100 and 200 (columns): spanwise cut $R_{uu}(0,\Delta z^+)$ (top) and premultiplied spanwise spectrum of $u$ against $\lambda_z^+$ (bottom).}
