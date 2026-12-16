@@ -883,7 +883,7 @@ All code is in \code{/p/app/projects/balarasgroup/Research/Code/}\linebreak\code
 \item Test~1: \code{scripts/filament_clustering.py} (MPI over snapshot files; Slurm \code{jobs/filament_clustering.slurm}; option \code{--point top3} for the top third). Space--time tip-velocity correlation: \code{scripts/coherence_spacetime.py}. Figures: \code{scripts/plot_clustering.py}, method figures \code{scripts/plot_clustering_method.py}.
 \item Test~3: \code{scripts/structures_pass.py} (Slurm \code{jobs/structures_pass.slurm}, 4 nodes $\times$ 64 ranks, 7 min). Correlations, spectra, orientation and figures: \code{scripts/structures_post.py}.
 Virtual-origin comparison: \code{structures_pass.py --origin shifted}, then \code{scripts/virtual_origin_compare.py} (login node).
-\item Test~4: \code{scripts/causality_pass.py} (Slurm \code{jobs/causality_pass.slurm}, 2 nodes $\times$ 50 ranks, 2 min; time series of tips and probes). Correlations and figures: \code{scripts/causality_post.py} (20 s).
+\item Test~4: \code{scripts/causality_pass.py} (Slurm \code{jobs/causality_pass.slurm}, 2 nodes $\times$ 50 ranks, 2 min; time series of tips and probes). Correlations and figures: \code{scripts/causality_post.py} (20 s); method figure (Appendix~\ref{app:test4}): \code{scripts/plot_causality_method.py}.
 \item Shared operators: \code{lib/eddy.py}, validated by \code{scripts/test_lib.py}.
 \item Reduced data: \code{gridA1/POSTPRO/DATA/<topic>/} and figures \code{gridA1/POSTPRO/FIGURES/<topic>/}, with topics \code{filament_motion}, \code{filament_clustering}, \code{structures} and \code{causality}.
 \end{itemize}
@@ -1118,6 +1118,29 @@ smooth $y=0.0150$, 0.0309, 0.0498, 0.1005, 0.2039; $\lambda=0.15$: 0.0182, 0.032
 
 %----------------------------------------------------------------------
 \section{Test 4: calculation}\label{app:test4}
+
+\paragraph{How the lag correlation is computed, step by step.}
+The lag correlation $C_{qr}(\Delta x,\tau)$ asks how well what the fluid does at one moment matches what the filament does a little later (or earlier). Fig.~\ref{fig:lagmethod} follows the steps for one pair: fluid $w$ at the probe above the mean tip at height $h$, against the tip velocity $V_z$, at $\lambda=0.15$.
+\begin{enumerate}
+\item \emph{Two time series per filament.} For filament $j$ the flow signal $q_j(t)$ is one fluid velocity component at a probe, a fixed point attached to that filament (streamwise position: base + mean tip displacement + $\Delta x$; spanwise: mean tip position; height $0.5h$, $h$ or $2h$). The probe does not move with the filament, so it records the flow arriving at and passing the filament. The response $r_j(t)$ is the tip velocity, tip displacement or tip height of the same filament. Both are recorded at the 100 \code{run_viz} snapshots.
+\item \emph{Normalise.} Each signal becomes $\hat q=(q-\bar q)/\sigma_q$ and $\hat r=(r-\bar r)/\sigma_r$, with the mean and standard deviation taken over \emph{all} filaments and times together. A perfect match then gives $C=1$, no relation $C=0$.
+\item \emph{Shift and multiply.} For a lag $\tau=k\Delta t$, pair the flow at time $t$ with the filament at $t+\tau$ and average the product $\hat q_j(t)\,\hat r_j(t+\tau)$ over all overlapping times ($100-|k|$ per filament) and all filaments. This is repeated for $k=-30,\dots,30$ ($|\tau|\le0.15$, i.e.\ $|\tau^+|\le8.5$ and 18 for $\lambda=0.15$ and 0.60).
+\item \emph{Read the peak.} The lag of the maximum is $\tau^\ast$, refined below one $\Delta t$ by a parabola through the three highest points. $\tau^\ast>0$: the filament repeats what the fluid did $\tau^\ast$ earlier (the flow leads); $\tau^\ast<0$: the fluid repeats what the filament did (the filament leads); $\tau^\ast\approx0$: they move together within the resolution.
+For example, if a spanwise gust passes the probe at $t_0$ and the tip needs 0.02 to respond, $V_z$ is largest at $t_0+0.02$ and $C(\tau)$ peaks at $\tau=+0.02$.
+\item \emph{Why the average over filaments is needed.} The record is short ($T^+=28$ and 61), so one filament sees only one or two events (Fig.~\ref{fig:lagmethod}a). Its own contribution to $C$ is noisy and is not bounded by $\pm1$, because the normalisation uses the mean and standard deviation of all filaments (grey curves in Fig.~\ref{fig:lagmethod}c). Only the average over all 1154 or 4616 filaments is a correlation coefficient with a well-defined peak (black curve).
+\item \emph{Error bar and ridge.} The uncertainty of $\tau^\ast$ is from a block jackknife and the response delay $\tau_r$ from the ridge fit across probes, as detailed below.
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{causality/method_lag_correlation.png}
+\caption{The lag correlation step by step ($\lambda=0.15$, fluid $w$ at the probe at $\Delta x=0$, height $h$, against tip $V_z$).
+(a) Standardised signals $\hat q_j(t)$ and $\hat r_j(t)$ of one filament (chosen with its own best lag close to the average one and a typical peak value).
+(b) The same filament with $\hat r_j$ shifted by its best lag $\tau=-7\Delta t$: the two curves line up.
+(c) $C(\tau)$: contributions of single filaments (grey: 12 at random; orange: the example) and their average over all 1154 filaments (black), which peaks at $C=0.47$, $\tau^+=-2.1$ (Table~\ref{tab:lags}).}
+\label{fig:lagmethod}
+\end{figure}
+
+\paragraph{Details.}
 \begin{enumerate}
 \item \emph{Records.} The stored filament velocity agrees with the finite-difference velocity of the stored positions (correlation 0.988--0.9996), so the filament and flow files are synchronised.
 For filament $j$ the responses are the tip displacement $\bm d_j(t)$ and the tip velocity $\bm V_j(t)$, the stored velocity of the last marker.
