@@ -1120,9 +1120,22 @@ smooth $y=0.0150$, 0.0309, 0.0498, 0.1005, 0.2039; $\lambda=0.15$: 0.0182, 0.032
 \section{Test 4: calculation}\label{app:test4}
 
 \paragraph{How the lag correlation is computed, step by step.}
-The lag correlation $C_{qr}(\Delta x,\tau)$ asks how well what the fluid does at one moment matches what the filament does a little later (or earlier). Fig.~\ref{fig:lagmethod} follows the steps for one pair: fluid $w$ at the probe above the mean tip at height $h$, against the tip velocity $V_z$, at $\lambda=0.15$.
+The lag correlation $C_{qr}(\Delta x,\tau)$ asks how well what the fluid does at one moment matches what the filament does a little later (or earlier). Fig.~\ref{fig:lagsignals} shows where the two signals come from, and Fig.~\ref{fig:lagmethod} follows the remaining steps, for one pair: fluid $w$ at the probe above the mean tip at height $h$, against the tip velocity $V_z$, at $\lambda=0.15$.
 \begin{enumerate}
-\item \emph{Two time series per filament.} For filament $j$ the flow signal $q_j(t)$ is one fluid velocity component at a probe, a fixed point attached to that filament (streamwise position: base + mean tip displacement + $\Delta x$; spanwise: mean tip position; height $0.5h$, $h$ or $2h$). The probe does not move with the filament, so it records the flow arriving at and passing the filament. The response $r_j(t)$ is the tip velocity, tip displacement or tip height of the same filament. Both are recorded at the 100 \code{run_viz} snapshots.
+\item \emph{Two time series per filament.} For filament $j$ the flow signal $q_j(t)$ is one fluid velocity component at a probe, a fixed point attached to that filament (streamwise position: base + mean tip displacement + $\Delta x$; spanwise: mean tip position; height $0.5h$, $h$ or $2h$). The probe does not move with the filament, so it records the flow arriving at and passing the filament. The response $r_j(t)$ is the tip velocity, tip displacement or tip height of the same filament. Both are recorded at the 100 \code{run_viz} snapshots (Fig.~\ref{fig:lagsignals}).
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{causality/method_lag_signals.png}
+\caption{Where $q_j(t)$ and $r_j(t)$ come from (one filament $j$ of $\lambda=0.15$, from the \code{run_viz} filament and flow files).
+(a) Side view and (b) top view of the filament at four times (light to dark: earlier to later; orange dots: the tip). The base is clamped (black square). The grey circles are the \emph{fixed} probes: 9 streamwise offsets $\Delta x=-0.06,\dots,0.06$ around the mean tip position, at heights $0.5h$, $h$ and $2h$, and at the spanwise position of the mean tip. They do not move with the filament.
+(c) $q_j(t)$: the fluid spanwise velocity $w$ interpolated at the probe marked by the star ($\Delta x=0$, height $h$) at each snapshot.
+(d) $r_j(t)$: the spanwise velocity $V_z$ of the tip at each snapshot. The large dots in (c, d) are the four times shown in (a, b).
+In (a) the vertical scale is stretched about five times; the filament lies almost flat ($3^\circ$).}
+\label{fig:lagsignals}
+\end{figure}
+
+\begin{enumerate}\setcounter{enumi}{1}
 \item \emph{Normalise.} Each signal becomes $\hat q=(q-\bar q)/\sigma_q$ and $\hat r=(r-\bar r)/\sigma_r$, with the mean and standard deviation taken over \emph{all} filaments and times together. A perfect match then gives $C=1$, no relation $C=0$.
 \item \emph{Shift and multiply.} For a lag $\tau=k\Delta t$, pair the flow at time $t$ with the filament at $t+\tau$ and average the product $\hat q_j(t)\,\hat r_j(t+\tau)$ over all overlapping times ($100-|k|$ per filament) and all filaments. This is repeated for $k=-30,\dots,30$ ($|\tau|\le0.15$, i.e.\ $|\tau^+|\le8.5$ and 18 for $\lambda=0.15$ and 0.60).
 \item \emph{Read the peak.} The lag of the maximum is $\tau^\ast$, refined below one $\Delta t$ by a parabola through the three highest points. $\tau^\ast>0$: the filament repeats what the fluid did $\tau^\ast$ earlier (the flow leads); $\tau^\ast<0$: the fluid repeats what the filament did (the filament leads); $\tau^\ast\approx0$: they move together within the resolution.
